@@ -1,18 +1,18 @@
 {
   "version": 1,
   "active_task": {
-    "task_id": "neon-dash-screenshot",
+    "task_id": "neon-dash-proper-game",
     "last_phase": "in_progress",
     "active_phase": 5,
     "status": "completed",
-    "updated_at": 1795173457.7011945,
+    "updated_at": 1795176578.6228998,
     "owner": "opencode:session",
-    "lease_until": 1795180657.7011945,
+    "lease_until": 1795183778.6228998,
     "started_by": "opencode:session",
     "continuations": [],
-    "completed_at": 1795173457.9516506,
-    "completed_head": "4a428e59ca458851ae1af93183df4d7785ac51c1",
-    "completed_tree": "69924388a201cec83c9d684e623140bb37987c80"
+    "completed_at": 1795176614.8562558,
+    "completed_head": "6a3014fdc29d5d19d88b565ad67fd5058d6994d2",
+    "completed_tree": "fc8c6134c21eeddca3e540d092792364a23d3788"
   },
   "checkpoints": [
     {
@@ -102,6 +102,53 @@
       "timestamp_str": "2026-11-20 14:17:38",
       "agent": "opencode:session",
       "head": "4a428e59ca458851ae1af93183df4d7785ac51c1",
+      "delivery": {
+        "roots": [
+          "."
+        ],
+        "forced": false
+      }
+    },
+    {
+      "task_id": "neon-dash-proper-game",
+      "phase": "in_progress",
+      "phase_num": 2,
+      "description": "[1/4] Deepen Neon Dash: (1) obstacle types + combo/stage rules, (2) particles/shake/audio juice, (3) atomic high-score persistence, (4) tests + screenshot + docs",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795176207.4807663,
+      "timestamp_str": "2026-11-20 15:03:27",
+      "agent": "opencode:session",
+      "impact_assessment": {
+        "why": "User asked to turn the working prototype into a proper game; current build has one obstacle type, no progression, no feedback juice and no cross-session high score.",
+        "benefits": "A replayable arcade game with readable difficulty progression, score mastery, sensory feedback and persisted best score.",
+        "risks": "contract: keep the 5 GameModule ops and headless determinism; dependency: Keystone particles/audio/camera_shake and atomic JSON writer; concurrency: none (single fixed-step thread); state: file writes must stay out of the deterministic sim and be redirectable in tests.",
+        "mitigation": "All randomness stays on RandomStream; persistence is injectable via profile.SAVE_PATH with tests pointed at tmpdir; every milestone verified with the 14+ tests and strict gate."
+      },
+      "plan_digest": "7a9d799add06038bafc6cfa1733176e599e4ef124bebdf41db2a52fa81e0454d"
+    },
+    {
+      "task_id": "neon-dash-proper-game",
+      "phase": "in_progress",
+      "phase_num": 4,
+      "description": "Phase 4: 23 tests pass; 5/5 gates pass; gameplay + game-over screenshots captured and verified",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795176578.6228998,
+      "timestamp_str": "2026-11-20 15:09:38",
+      "agent": "opencode:session",
+      "checklists": "passed"
+    },
+    {
+      "task_id": "neon-dash-proper-game",
+      "phase": "completed",
+      "phase_num": 5,
+      "description": "Task 'neon-dash-proper-game' completed successfully.",
+      "status": "completed",
+      "timestamp": 1795176614.9449239,
+      "timestamp_str": "2026-11-20 15:10:14",
+      "agent": "opencode:session",
+      "head": "6a3014fdc29d5d19d88b565ad67fd5058d6994d2",
       "delivery": {
         "roots": [
           "."

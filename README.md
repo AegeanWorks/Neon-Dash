@@ -2,13 +2,15 @@
 
 [![Built with AIKit](https://img.shields.io/badge/built%20with-AIKit-6f42c1)](https://github.com/AegeanWorks/AIKit)
 
-Neon Dash is a deterministic 3D obstacle-dodger on the Keystone engine: start from a title screen, dodge tall walls and lane-tracking hunter drones, jump low barriers, chain orb combos and near misses, grab shield/slow/magnet power-ups, and escape at 1200 m — or switch to endless mode and keep a high score across sessions.
+Neon Dash is a deterministic 3D obstacle-dodger on the Keystone engine: start from a title screen, dodge tall walls and lane-tracking hunter drones, jump low barriers, chain orb combos and near misses, grab shield/slow/magnet power-ups, clear three checkpoints on the way to escape at 1200 m — or switch to endless mode and keep a high score across sessions.
 
 Keystone owns the window, OpenGL context, renderer, fixed clock, input sampling and screenshots (`projects/keystone`). This package owns the run state, rules, feedback and scene. It loads with `--game neon_dash.game:NeonDashGameIntro` (with start screen) or `NeonDashGame` (headless, no intro).
 
 ![Neon Dash start screen](evidence/neon-dash-start.png)
 
 ![Neon Dash gameplay: combo, near-miss banner, particles and barriers](evidence/neon-dash-gameplay.png)
+
+![Neon Dash zone checkpoint cleared with a shield reward](evidence/neon-dash-zone.png)
 
 ![Neon Dash hunter drone closing in, with the escape progress bar](evidence/neon-dash-hunter.png)
 
@@ -46,7 +48,7 @@ Three lanes, three lives. Obstacles scroll toward the runner in two varieties: m
 - Slipping past a barrier in another lane scores a **near miss** (+10) with an on-screen cue.
 - Every 300 m advances a **stage** (up to 6), announced by a banner and raising speed and wall frequency.
 - Pickups: cyan **shield** absorbs one hit (stacks to 2), blue **slow** cuts world speed to 60% for 6 s, purple **magnet** pulls orbs from any lane for 8 s. Each grants +50.
-- The goal is to reach **1200 m** and escape; the top-centre bar tracks progress. **TOGGLE GOAL** in the pause menu switches to endless mode. Escapes increment a persisted win count.
+- The escape is a three-zone campaign: checkpoints at **400 m** and **800 m** each grant +100 and a shield; **1200 m** is the final escape. The top-centre bar tracks progress to the next zone. **TOGGLE GOAL** in the pause menu switches to endless mode. Escapes increment a persisted win count and the furthest zone reached is saved.
 - The best score is written atomically to `saves/profile.json` when a run ends, so it survives restarts. The game-over panel shows distance, orbs, best combo and near misses.
 
 ## Run and verify
@@ -67,6 +69,7 @@ python demo.py --scripted --seed 42
 # reproducible screenshot with a survival bot driving the real game
 python scripts/capture.py --frames 600 --seed 7 --out evidence/neon-dash-gameplay.png --report evidence/neon-dash-gameplay.json
 python scripts/capture.py --intro --frames 1 --out evidence/neon-dash-start.png --report evidence/neon-dash-start.json
+python scripts/capture.py --frames 1 --seed 5 --zone --out evidence/neon-dash-zone.png --report evidence/neon-dash-zone.json
 python scripts/capture.py --frames 600 --seed 7 --hunter --out evidence/neon-dash-hunter.png --report evidence/neon-dash-hunter.json
 python scripts/capture.py --frames 1 --seed 3 --victory --out evidence/neon-dash-victory.png --report evidence/neon-dash-victory.json
 # render the deterministic soundtrack (Keystone audio is data-only, so this is a WAV artifact)
@@ -111,6 +114,8 @@ neon-dash/
 │   ├── neon-dash-gameplay.json
 │   ├── neon-dash-game-over.png
 │   ├── neon-dash-game-over.json
+│   ├── neon-dash-zone.png
+│   ├── neon-dash-zone.json
 │   ├── neon-dash-hunter.png
 │   ├── neon-dash-hunter.json
 │   ├── neon-dash-victory.png
@@ -126,7 +131,7 @@ neon-dash/
 ├── start-neon-dash.sh        <- macOS/Linux launcher
 ├── neon_dash/                <- the game plug-in
 │   ├── __init__.py           <- package exports
-│   ├── sim.py                <- rules, obstacles, hunters, power-ups, stages, goal, intro
+│   ├── sim.py                <- rules, obstacles, hunters, power-ups, stages, zones, goal, intro
 │   ├── game.py               <- GameModule adapter: scene, input, particles, audio, shake, menu
 │   ├── ui.py                 <- presentation-only HUD drawing
 │   ├── profile.py            <- atomic best-score persistence

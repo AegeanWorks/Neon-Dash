@@ -1,18 +1,18 @@
 {
   "version": 1,
   "active_task": {
-    "task_id": "neon-dash-proper-game",
+    "task_id": "neon-dash-next-level",
     "last_phase": "in_progress",
     "active_phase": 5,
     "status": "completed",
-    "updated_at": 1795176578.6228998,
+    "updated_at": 1795179511.272154,
     "owner": "opencode:session",
-    "lease_until": 1795183778.6228998,
+    "lease_until": 1795186711.272154,
     "started_by": "opencode:session",
     "continuations": [],
-    "completed_at": 1795176614.8562558,
-    "completed_head": "6a3014fdc29d5d19d88b565ad67fd5058d6994d2",
-    "completed_tree": "fc8c6134c21eeddca3e540d092792364a23d3788"
+    "completed_at": 1795179538.358308,
+    "completed_head": "714b37710614ae60b0023ee38eba237a70a72067",
+    "completed_tree": "5161b900cf40d5368448a188eca0d6cc5a5fcbe5"
   },
   "checkpoints": [
     {
@@ -149,6 +149,53 @@
       "timestamp_str": "2026-11-20 15:10:14",
       "agent": "opencode:session",
       "head": "6a3014fdc29d5d19d88b565ad67fd5058d6994d2",
+      "delivery": {
+        "roots": [
+          "."
+        ],
+        "forced": false
+      }
+    },
+    {
+      "task_id": "neon-dash-next-level",
+      "phase": "in_progress",
+      "phase_num": 2,
+      "description": "[1/3] Add power-ups (shield, slow-motion, magnet), [2/3] start screen + pause-menu actions, [3/3] procedural music, tests, screenshots and docs",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795179097.1028976,
+      "timestamp_str": "2026-11-20 15:51:37",
+      "agent": "opencode:session",
+      "impact_assessment": {
+        "why": "User said 'Do not stop' after the first proper-game upgrade; a start screen, power-ups and music are the remaining hallmarks of a complete arcade game.",
+        "benefits": "Deeper moment-to-moment decisions, clear onboarding, in-run control and an audible soundtrack; all still headless-deterministic.",
+        "risks": "contract: keep 5 GameModule ops and deterministic replay; dependency: Keystone MenuItem/ui_actions hook and mixer music bus; concurrency: none; state: new timers and effect flags must be in snapshot/full_state, profile writes stay isolated.",
+        "mitigation": "Every effect uses the seeded RNG and fixed-step timers; tests cover each effect, intro flow, music scheduling and determinism; strict gate before each commit."
+      },
+      "plan_digest": "9a899d4f40a3ea2aaa9dd8de05bb776ee3c4beae98335a6c3a9aaec702c115a3"
+    },
+    {
+      "task_id": "neon-dash-next-level",
+      "phase": "in_progress",
+      "phase_num": 4,
+      "description": "Phase 4: 31 tests pass; 5/5 gates pass; start-screen, gameplay and soundtrack evidence regenerated",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795179511.272154,
+      "timestamp_str": "2026-11-20 15:58:31",
+      "agent": "opencode:session",
+      "checklists": "passed"
+    },
+    {
+      "task_id": "neon-dash-next-level",
+      "phase": "completed",
+      "phase_num": 5,
+      "description": "Task 'neon-dash-next-level' completed successfully.",
+      "status": "completed",
+      "timestamp": 1795179538.4335515,
+      "timestamp_str": "2026-11-20 15:58:58",
+      "agent": "opencode:session",
+      "head": "714b37710614ae60b0023ee38eba237a70a72067",
       "delivery": {
         "roots": [
           "."

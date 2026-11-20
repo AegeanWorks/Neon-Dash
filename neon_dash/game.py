@@ -21,10 +21,14 @@ from keystone.primitives import cube, plane, sphere
 from keystone.scene import DirectionalLight, Node, PointLight, Scene, Transform
 
 from . import profile
+from .music import build_track
 from .sim import (
     HIGH_TOP,
     LANES,
     LOW_TOP,
+    PICKUP_MAGNET,
+    PICKUP_SHIELD,
+    PICKUP_SLOW,
     RUNNER_Y,
     OBSTACLE_HIGH,
     NeonDashSim,
@@ -33,6 +37,7 @@ from .ui import draw_neon_dash
 
 BARRIER_POOL = 24
 ORB_POOL = 12
+POWERUP_POOL = 6
 
 
 class NeonDash:
@@ -40,8 +45,10 @@ class NeonDash:
 
     name = "neon-dash"
 
-    def __init__(self, seed: int = 0, persist: bool = True) -> None:
+    def __init__(self, seed: int = 0, persist: bool = True, intro: bool = False) -> None:
         self._persist = persist
+        self.music_enabled = True
+        self._music_track = None
         self.profile = (
             profile.load_profile()
             if persist
@@ -49,7 +56,7 @@ class NeonDash:
         )
         self.new_best = False
         self._saved_run = False
-        self.sim = NeonDashSim(seed)
+        self.sim = NeonDashSim(seed, intro=intro)
         self.sim.best = self.profile["best"]
 
         self.particles = ParticleSystem()
@@ -73,6 +80,7 @@ class NeonDash:
         self.runner: Node | None = None
         self.barrier_nodes: list[Node] = []
         self.orb_nodes: list[Node] = []
+        self.powerup_nodes: list[Node] = []
 
     # -- GameModule contract -------------------------------------------------
     def build_scene(self) -> Scene:
@@ -88,6 +96,9 @@ class NeonDash:
         assets.register("material.low", Material(color=Vec3(0.95, 0.22, 0.48), specular=0.5, shininess=48.0))
         assets.register("material.high", Material(color=Vec3(1.0, 0.45, 0.12), specular=0.6, shininess=64.0))
         assets.register("material.orb", Material(color=Vec3(1.0, 0.82, 0.25), specular=0.9, shininess=110.0))
+        assets.register("material.shield", Material(color=Vec3(0.20, 0.95, 0.85), specular=0.9, shininess=110.0))
+        assets.register("material.slow", Material(color=Vec3(0.35, 0.60, 1.0), specular=0.9, shininess=110.0))
+        assets.register("material.magnet", Material(color=Vec3(0.75, 0.40, 1.0), specular=0.9, shininess=110.0))
         assets.register("material.line", Material(color=Vec3(0.10, 0.24, 0.34), specular=0.1, shininess=8.0))
 
         scene.background = Vec3(0.020, 0.025, 0.050)
@@ -162,6 +173,25 @@ class NeonDash:
             scene.add(node)
             self.orb_nodes.append(node)
 
+        powerup_materials = {
+            PICKUP_SHIELD: assets.require("material.shield").payload,
+            PICKUP_SLOW: assets.require("material.slow").payload,
+            PICKUP_MAGNET: assets.require("material.magnet").payload,
+        }
+        self.powerup_nodes = []
+        for index in range(POWERUP_POOL):
+            node = Node(
+                f"powerup-{index}",
+                id=f"powerup-{index}",
+                tags={"powerup"},
+                visible=False,
+                transform=Transform(scale=Vec3(1.35, 1.35, 1.35)),
+                mesh=assets.require("mesh.orb").payload,
+                material=powerup_materials[PICKUP_SHIELD],
+            )
+            scene.add(node)
+            self.powerup_nodes.append(node)
+
         self.particles.add(Emitter(name="trail", rate=0.0, lifetime=0.35, speed=1.2,
                                    spread=0.5, direction=Vec3(0.0, 0.0, 1.0),
                                    gravity=Vec3(), size=0.45, seed=11))
@@ -204,7 +234,8 @@ class NeonDash:
         return {
             "axes": ["right"],
             "buttons": ["jump", "restart"],
-            "help": "A/D change lane | Space jumps low barriers (tall ones must be dodged) | R restarts",
+            "help": "A/D lane | Space jumps low barriers and starts a run | tall walls must be dodged | R restarts",
+            "powerups": ["shield", "slow", "magnet"],
         }
 
     def status(self) -> str:
@@ -218,6 +249,31 @@ class NeonDash:
     def bind_input(self, mapping: object) -> None:
         mapping.bind("jump", "space")
         mapping.bind("restart", "r")
+
+    def ui_actions(self) -> tuple[tuple[str, str, object], ...]:
+        """Add two game entries to Keystone's pause menu."""
+        return (
+            ("RESTART RUN", "dash_restart", self._menu_restart),
+            ("TOGGLE MUSIC", "dash_music", self._menu_music),
+        )
+
+    def _menu_restart(self) -> None:
+        self.sim.reset()
+        self._seen_event_id = self.sim.event_id
+        self.particles.particles.clear()
+        self.mixer.clear()
+        self.shake.reset()
+        self.new_best = False
+        self._saved_run = False
+
+    def _menu_music(self) -> None:
+        self.music_enabled = not self.music_enabled
+
+    def music_track(self) -> object:
+        """Lazily build the deterministic soundtrack (cached per game)."""
+        if self._music_track is None:
+            self._music_track = build_track()
+        return self._music_track
 
     def draw_ui(self, canvas: object, state: object) -> None:
         draw_neon_dash(canvas, state, self.sim, self)
@@ -241,6 +297,15 @@ class NeonDash:
             self.mixer.play(self.clips["hit"], gain=0.8)
         elif event == "stage":
             self.mixer.play(self.clips["stage"], gain=0.6)
+        elif event == "powerup":
+            self.particles.burst("pickup_fx", 28, Vec3(self.sim.x, 1.0, -0.3))
+            self.mixer.play(self.clips["pickup"], gain=0.6, pitch=1.4)
+        elif event == "shield_break":
+            self.particles.burst("hit_fx", 22, Vec3(self.sim.x, 0.9, 0.0))
+            self.shake.add(0.45)
+            self.mixer.play(self.clips["hit"], gain=0.5)
+        elif event == "start":
+            self.mixer.play(self.clips["stage"], gain=0.5, pitch=1.6)
         elif event == "game_over":
             self._persist_run()
         elif event == "restart":
@@ -298,6 +363,21 @@ class NeonDash:
                     position=Vec3(LANES[orb.lane], 0.9 + math.sin(sim.time * 3.0 + index) * 0.08, orb.z),
                     rotation=spin,
                 )
+        for index, node in enumerate(self.powerup_nodes):
+            powerup = sim.powerups[index] if index < len(sim.powerups) else None
+            node.visible = powerup is not None
+            if powerup is not None:
+                node.material = self.assets.require(f"material.{powerup.kind}").payload
+                spin = Quat.from_axis_angle(Vec3(0.0, 1.0, 0.0), sim.time * 3.2 + index)
+                node.transform = replace(
+                    node.transform,
+                    position=Vec3(
+                        LANES[powerup.lane],
+                        1.0 + math.sin(sim.time * 4.0 + index) * 0.12,
+                        powerup.z,
+                    ),
+                    rotation=spin,
+                )
         offset = self.shake.sample()
         self.scene.camera.position = Vec3(
             offset.position.x,
@@ -309,5 +389,10 @@ class NeonDash:
 
 
 def NeonDashGame() -> NeonDash:
-    """Factory for ``--game neon_dash.game:NeonDashGame``."""
+    """Deterministic factory (no intro) for headless tests and Replay CLI."""
     return NeonDash()
+
+
+def NeonDashGameIntro() -> NeonDash:
+    """Player-facing factory: show the start screen before the first run."""
+    return NeonDash(intro=True)

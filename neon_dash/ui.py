@@ -26,6 +26,7 @@ def draw_neon_dash(canvas: object, state: object, sim: object, game: object | No
     gold = (1.0, 0.82, 0.25, 1.0)
     danger = (1.0, 0.35, 0.35, 1.0)
     dim = (0.22, 0.24, 0.30, 1.0)
+    hint = (0.62, 0.66, 0.74, 1.0)
     panel = (0.03, 0.04, 0.07, 0.82)
 
     _centered(canvas, center, 16, f"SCORE {sim.score}", accent, 3)
@@ -45,12 +46,30 @@ def draw_neon_dash(canvas: object, state: object, sim: object, game: object | No
     if sim.state == "running" and sim.invuln > 0.0:
         _centered(canvas, center, 148, "INVULNERABLE", danger, 2)
 
+    effects: list[str] = []
+    if sim.shields:
+        effects.append(f"SHIELD x{sim.shields}" if sim.shields > 1 else "SHIELD")
+    if sim.slow_timer > 0.0:
+        effects.append(f"SLOW {sim.slow_timer:.1f}s")
+    if sim.magnet_timer > 0.0:
+        effects.append(f"MAGNET {sim.magnet_timer:.1f}s")
+    if effects:
+        _centered(canvas, center, height - 100, "  ".join(effects), (0.35, 0.95, 0.90, 1.0), 2)
+
     life_w, gap = 18, 6
     left = center - (BASE_LIVES * (life_w + gap) - gap) // 2
     _centered(canvas, center, height - 66, "LIVES", white, 2)
     for index in range(BASE_LIVES):
         color = danger if index < sim.lives else dim
         canvas.rect(left + index * (life_w + gap), height - 40, life_w, 18, color)
+
+    if sim.state == "ready":
+        canvas.rect(center - 240, height // 2 - 110, 480, 220, panel)
+        _centered(canvas, center, height // 2 - 78, "NEON DASH", accent, 4)
+        _centered(canvas, center, height // 2 - 22, "PRESS SPACE TO START", white, 2)
+        _centered(canvas, center, height // 2 + 18, "A / D  change lane", hint, 2)
+        _centered(canvas, center, height // 2 + 42, "SPACE  jump low barriers", hint, 2)
+        _centered(canvas, center, height // 2 + 66, "R  restart   P  pause", hint, 2)
 
     if sim.state == "over":
         canvas.rect(center - 200, height // 2 - 96, 400, 192, panel)

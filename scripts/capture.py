@@ -52,9 +52,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", required=True, help="output PNG path")
     parser.add_argument("--report", default=None, help="optional JSON frame report path")
     parser.add_argument("--seed", type=int, default=0, help="deterministic spawn seed")
+    parser.add_argument("--intro", action="store_true", help="capture the start screen instead of gameplay")
     args = parser.parse_args(argv)
 
-    game = NeonDash(seed=args.seed, persist=False)
+    game = NeonDash(seed=args.seed, persist=False, intro=args.intro)
     game.build_scene()
     for _ in range(max(0, args.frames)):
         game.update(STEP, choose_actions(game.sim))

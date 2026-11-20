@@ -6,14 +6,14 @@
 ---
 
 ## 📊 Codebase Metrics
-- **Total Python Modules**: `11`
-- **Total Classes**: `6`
-- **Total Top-Level Functions**: `39`
-- **Total Class Methods**: `28`
-- **Total Source Lines**: `1284`
+- **Total Python Modules**: `13`
+- **Total Classes**: `7`
+- **Total Top-Level Functions**: `52`
+- **Total Class Methods**: `33`
+- **Total Source Lines**: `1643`
 
 ## 🧭 Map Coverage
-- **Indexed**: python (`11` module(s))
+- **Indexed**: python (`13` module(s))
 - **Not indexed by this map**: none (no non-Python source files were found)
 
 ---
@@ -33,7 +33,7 @@
 ### [`inventory.py`](inventory.py)
 > *Project-owned UI inventory: one `kind|name|locator` line per control.*
 
-**Size**: `13` lines
+**Size**: `17` lines
 
 ---
 
@@ -47,11 +47,11 @@
 ### [`neon_dash/game.py`](neon_dash/game.py)
 > *Neon Dash as a Keystone GameModule plug-in.*
 
-**Size**: `313` lines
+**Size**: `398` lines
 
 **Classes:**
 - `class NeonDash` - *GameModule adapter: translate input, drive the sim, mirror it to a scene.*
-  - Method `.__init__(seed, persist)`
+  - Method `.__init__(seed, persist, intro)`
   - Method `.build_scene()` - *Build a fresh scene, node pools and feedback systems (called once).*
   - Method `.update(dt, actions)` - *Sample input, advance the sim, react to events, then mirror to scene.*
   - Method `.snapshot()`
@@ -59,13 +59,30 @@
   - Method `.actions()`
   - Method `.status()` - *Short engine status line; the rich scoreboard is the game HUD.*
   - Method `.bind_input(mapping)`
+  - Method `.ui_actions()` - *Add two game entries to Keystone's pause menu.*
+  - Method `._menu_restart()`
+  - Method `._menu_music()`
+  - Method `.music_track()` - *Lazily build the deterministic soundtrack (cached per game).*
   - Method `.draw_ui(canvas, state)`
   - Method `._react_events()`
   - Method `._persist_run()`
   - Method `._sync_scene()`
 
 **Functions:**
-- `def NeonDashGame()` - *Factory for ``--game neon_dash.game:NeonDashGame``.*
+- `def NeonDashGame()` - *Deterministic factory (no intro) for headless tests and Replay CLI.*
+- `def NeonDashGameIntro()` - *Player-facing factory: show the start screen before the first run.*
+
+---
+
+### [`neon_dash/music.py`](neon_dash/music.py)
+> *Deterministic neon soundtrack built with Keystone's audio core.*
+
+**Size**: `56` lines
+
+**Functions:**
+- `def _at(clip, seconds)` - *Place a clip at an offset by prepending silence.*
+- `def build_track(seed)` - *Return a deterministic 16-step lead/bass/hat loop.*
+- `def main(argv)`
 
 ---
 
@@ -86,14 +103,16 @@
 ### [`neon_dash/sim.py`](neon_dash/sim.py)
 > *Neon Dash deterministic simulation core.*
 
-**Size**: `310` lines
+**Size**: `392` lines
 
 **Classes:**
 - `class Barrier` - *One block occupying a single lane: jump the low kind, dodge the tall kind.*
 - `class Orb` - *One collectible hovering in a single lane.*
+- `class PowerUp` - *One timed ability pickup: shield, slow-motion or magnet.*
 - `class NeonDashSim` - *Advance runner, obstacles and pickups by fixed steps (no I/O).*
-  - Method `.__init__(seed)`
+  - Method `.__init__(seed, intro)`
   - Method `.reset()` - *Start a fresh run; the RNG stream continues for the next sequence.*
+  - Method `.start()` - *Leave the ready state (jump key or intro timeout).*
   - Method `.step(dt, right, jump, restart)` - *Advance one fixed tick from sampled input flags.*
   - Method `._update_stage()`
   - Method `._steer(right)` - *Change lane on an axis edge, then glide toward the target lane.*
@@ -111,7 +130,7 @@
 ### [`neon_dash/ui.py`](neon_dash/ui.py)
 > *Neon Dash HUD. Presentation only: reads sim state, never mutates it.*
 
-**Size**: `68` lines
+**Size**: `87` lines
 
 **Functions:**
 - `def _centered(canvas, cx, y, text, color, scale)`
@@ -135,10 +154,20 @@
 ### [`scripts/capture.py`](scripts/capture.py)
 > *Capture a scripted gameplay frame headlessly (no GUI interaction needed).*
 
-**Size**: `72` lines
+**Size**: `73` lines
 
 **Functions:**
 - `def choose_actions(sim)` - *Dodge occupied lanes, prefer orbs, and jump low barriers in this lane.*
+- `def main(argv)`
+
+---
+
+### [`scripts/music.py`](scripts/music.py)
+> *Render the deterministic Neon Dash soundtrack to a WAV file.*
+
+**Size**: `33` lines
+
+**Functions:**
 - `def main(argv)`
 
 ---
@@ -156,7 +185,7 @@
 ### [`tests/test_neon_dash.py`](tests/test_neon_dash.py)
 > *Neon Dash regression shield: contract, rules, feedback, persistence and HUD.*
 
-**Size**: `288` lines
+**Size**: `367` lines
 
 **Classes:**
 - `class _Canvas` - *Minimal canvas double that records draw calls.*
@@ -188,6 +217,14 @@
 - `def test_high_barrier_uses_tall_node()`
 - `def test_headless_simulation()`
 - `def test_deterministic_scripted_run()`
+- `def test_shield_absorbs_a_hit()`
+- `def test_powerup_pickup_sets_effect()`
+- `def test_powerup_kinds_are_distinct()`
+- `def test_slow_motion_reduces_travel()`
+- `def test_magnet_collects_another_lane_orb()`
+- `def test_intro_waits_then_auto_starts()`
+- `def test_intro_starts_on_jump()`
+- `def test_intro_factory_and_pause_menu()`
 - `def test_hud_draws_score_and_game_over()`
 
 ---

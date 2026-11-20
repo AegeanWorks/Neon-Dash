@@ -23,7 +23,7 @@ from pathlib import Path
 
 GAME_DIR = Path(__file__).resolve().parent
 KEYSTONE_DIR = GAME_DIR.parent / "keystone"
-GAME_SPEC = "neon_dash.game:NeonDashGame"
+GAME_SPEC = "neon_dash.game:NeonDashGameIntro"
 
 
 def build_argv(extra: list[str]) -> list[str]:

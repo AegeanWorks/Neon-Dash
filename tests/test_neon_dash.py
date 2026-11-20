@@ -6,20 +6,25 @@ from keystone.plugin import describe_game, load_game
 from keystone.testing import assert_deterministic
 
 from neon_dash import profile
-from neon_dash.game import NeonDash, NeonDashGame
+from neon_dash.game import NeonDash, NeonDashGame, NeonDashGameIntro
 from neon_dash.sim import (
     HIGH_TOP,
+    INTRO_TIMEOUT,
     LANES,
     LOW_TOP,
     NEAR_MISS_BONUS,
     OBSTACLE_HIGH,
     PICKUP_BONUS,
+    PICKUP_MAGNET,
+    PICKUP_SHIELD,
+    PICKUP_SLOW,
     RUNNER_HALF,
     RUNNER_Y,
     STAGE_DISTANCE,
     Barrier,
     NeonDashSim,
     Orb,
+    PowerUp,
 )
 
 STEP = 1.0 / 60.0
@@ -273,12 +278,86 @@ def test_deterministic_scripted_run() -> None:
 
 
 # -- HUD --------------------------------------------------------------------
+def test_shield_absorbs_a_hit() -> None:
+    sim = NeonDashSim()
+    sim.shields = 1
+    sim.barriers.append(Barrier(lane=sim.lane, z=0.0))
+    sim.step(STEP)
+    assert sim.lives == 3
+    assert sim.shields == 0
+    assert sim.hits == 0
+    assert sim.last_event == "shield_break"
+
+
+def test_powerup_pickup_sets_effect() -> None:
+    sim = NeonDashSim()
+    sim.powerups.append(PowerUp(lane=sim.lane, z=0.0, kind=PICKUP_SLOW))
+    sim.step(STEP)
+    assert sim.slow_timer > 0.0
+    assert sim.last_event == "powerup"
+    assert sim.bonus >= 50
+
+
+def test_powerup_kinds_are_distinct() -> None:
+    assert {PICKUP_SHIELD, PICKUP_SLOW, PICKUP_MAGNET} == {"shield", "slow", "magnet"}
+
+
+def test_slow_motion_reduces_travel() -> None:
+    normal = NeonDashSim()
+    slowed = NeonDashSim()
+    slowed.slow_timer = 10.0
+    normal.step(STEP)
+    slowed.step(STEP)
+    assert slowed.distance < normal.distance
+
+
+def test_magnet_collects_another_lane_orb() -> None:
+    sim = NeonDashSim()
+    sim.magnet_timer = 5.0
+    sim.orbs_list.append(Orb(lane=(sim.lane + 1) % 3, z=0.0))
+    sim.step(STEP)
+    assert sim.orbs == 1
+
+
+def test_intro_waits_then_auto_starts() -> None:
+    sim = NeonDashSim(intro=True)
+    assert sim.state == "ready"
+    sim.step(STEP)
+    assert sim.state == "ready"
+    for _ in range(int(INTRO_TIMEOUT / STEP) + 2):
+        sim.step(STEP)
+    assert sim.state == "running"
+
+
+def test_intro_starts_on_jump() -> None:
+    sim = NeonDashSim(intro=True)
+    sim.step(STEP, jump=True)
+    assert sim.state == "running"
+
+
+def test_intro_factory_and_pause_menu() -> None:
+    game = NeonDashGameIntro()
+    assert game.sim.state == "ready"
+    items = game.ui_actions()
+    assert len(items) == 2
+    assert all(len(item) == 3 and callable(item[2]) for item in items)
+    game._menu_music()
+    assert game.music_enabled is False
+    game._menu_restart()
+    assert game.sim.state == "ready"
+
+
 def test_hud_draws_score_and_game_over() -> None:
     game = NeonDash(persist=False)
     canvas = _Canvas()
     game.draw_ui(canvas, _State())
     assert any("SCORE" in text for _, _, text in canvas.texts)
     assert any("STAGE" in text for _, _, text in canvas.texts)
+
+    ready = NeonDashGameIntro()
+    ready_canvas = _Canvas()
+    ready.draw_ui(ready_canvas, _State())
+    assert any("PRESS SPACE" in text for _, _, text in ready_canvas.texts)
 
     game.sim.state = "over"
     game.sim.score = 123

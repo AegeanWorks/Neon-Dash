@@ -41,14 +41,27 @@ BASE_LIVES = 3
 INVULN_TIME = 1.0
 PICKUP_BONUS = 25
 NEAR_MISS_BONUS = 10
+POWERUP_BONUS = 50
 MAX_COMBO = 9
 COMBO_WINDOW = 5.0
 STAGE_DISTANCE = 300.0
 MAX_STAGE = 6
 MAX_DT = 0.05
+INTRO_TIMEOUT = 2.5
 
 OBSTACLE_LOW = "low"
 OBSTACLE_HIGH = "high"
+
+PICKUP_ORB = "orb"
+PICKUP_SHIELD = "shield"
+PICKUP_SLOW = "slow"
+PICKUP_MAGNET = "magnet"
+POWERUP_KINDS = (PICKUP_SHIELD, PICKUP_SLOW, PICKUP_MAGNET)
+SLOW_FACTOR = 0.6
+SLOW_TIME = 6.0
+MAGNET_TIME = 8.0
+MAGNET_Z = 2.2
+MAX_SHIELDS = 2
 
 
 @dataclass
@@ -69,11 +82,21 @@ class Orb:
     z: float
 
 
+@dataclass
+class PowerUp:
+    """One timed ability pickup: shield, slow-motion or magnet."""
+
+    lane: int
+    z: float
+    kind: str
+
+
 class NeonDashSim:
     """Advance runner, obstacles and pickups by fixed steps (no I/O)."""
 
-    def __init__(self, seed: int = 0) -> None:
+    def __init__(self, seed: int = 0, intro: bool = False) -> None:
         self.seed = seed
+        self.intro = intro
         self.rng = RandomStream(seed)
         self.event_id = 0
         self.reset()
@@ -85,6 +108,7 @@ class NeonDashSim:
         self.speed = START_SPEED
         self.spawn_interval = START_SPAWN
         self.spawn_timer = 0.45
+        self.ready_t = 0.0
         self.lane = 1
         self.x = LANES[1]
         self.y = RUNNER_Y
@@ -97,12 +121,15 @@ class NeonDashSim:
         self.best_combo = 0
         self.orbs = 0
         self.near_misses = 0
+        self.shields = 0
+        self.slow_timer = 0.0
+        self.magnet_timer = 0.0
         self.bonus = 0
         self.score = 0
         self.best = 0
         self.hits = 0
         self.invuln = 0.0
-        self.state = "running"
+        self.state = "ready" if self.intro else "running"
         self.banner = ""
         self.banner_t = 999.0
         self.last_event = ""
@@ -110,6 +137,13 @@ class NeonDashSim:
         self._axis_prev = 0.0
         self.barriers: list[Barrier] = []
         self.orbs_list: list[Orb] = []
+        self.powerups: list[PowerUp] = []
+
+    def start(self) -> None:
+        """Leave the ready state (jump key or intro timeout)."""
+        if self.state == "ready":
+            self.state = "running"
+            self._emit("start", "GO!")
 
     def step(
         self,
@@ -127,38 +161,52 @@ class NeonDashSim:
         self.time += dt
         self.event_t += dt
         self.banner_t += dt
+        if self.state == "ready":
+            self.ready_t += dt
+            if jump or self.ready_t >= INTRO_TIMEOUT:
+                self.start()
+            else:
+                return
         if self.state != "running":
             return
 
+        factor = SLOW_FACTOR if self.slow_timer > 0.0 else 1.0
         self._steer(right)
         self._jump(jump, dt)
         self.speed = min(MAX_SPEED, self.speed + (SPEED_RAMP + (self.stage - 1) * 0.04) * dt)
-        self.distance += self.speed * dt
+        self.distance += self.speed * factor * dt
         self._update_stage()
         if self.combo > 0:
             self.combo_timer -= dt
             if self.combo_timer <= 0.0:
                 self.combo = 0
                 self.combo_timer = 0.0
+        if self.slow_timer > 0.0:
+            self.slow_timer = max(0.0, self.slow_timer - dt)
+        if self.magnet_timer > 0.0:
+            self.magnet_timer = max(0.0, self.magnet_timer - dt)
         self.score = int(self.distance) + self.bonus
         self.best = max(self.best, self.score)
         if self.invuln > 0.0:
             self.invuln = max(0.0, self.invuln - dt)
 
-        self.spawn_timer -= dt
+        self.spawn_timer -= dt * factor
         if self.spawn_timer <= 0.0:
             self._spawn_row()
             self.spawn_interval = max(MIN_SPAWN, self.spawn_interval - SPAWN_RAMP)
             self.spawn_timer += self.spawn_interval
 
-        travel = self.speed * dt
+        travel = self.speed * factor * dt
         for barrier in self.barriers:
             barrier.z += travel
         for orb in self.orbs_list:
             orb.z += travel
+        for powerup in self.powerups:
+            powerup.z += travel
         self._resolve_collisions()
         self.barriers = [b for b in self.barriers if b.z < DESPAWN_Z]
         self.orbs_list = [o for o in self.orbs_list if o.z < DESPAWN_Z]
+        self.powerups = [p for p in self.powerups if p.z < DESPAWN_Z]
 
     def _update_stage(self) -> None:
         stage = min(MAX_STAGE, 1 + int(self.distance // STAGE_DISTANCE))
@@ -216,6 +264,9 @@ class NeonDashSim:
         orb_chance = min(0.85, 0.55 + 0.05 * self.stage)
         if free and self.rng.random() < orb_chance:
             self.orbs_list.append(Orb(lane=free[0], z=SPAWN_Z + ORB_OFFSET_Z))
+        if free and self.rng.random() < 0.16:
+            kind = POWERUP_KINDS[self.rng.randint(0, len(POWERUP_KINDS) - 1)]
+            self.powerups.append(PowerUp(lane=free[0], z=SPAWN_Z + ORB_OFFSET_Z - 1.2, kind=kind))
 
     def _resolve_collisions(self) -> None:
         for barrier in self.barriers:
@@ -232,16 +283,22 @@ class NeonDashSim:
                 cleared = barrier.kind == OBSTACLE_LOW and self.y - RUNNER_HALF >= LOW_TOP
                 if cleared:
                     continue
+                barrier.z = DESPAWN_Z
+                if self.shields > 0:
+                    self.shields -= 1
+                    self.invuln = INVULN_TIME
+                    self._emit("shield_break", "SHIELD BROKEN")
+                    break
                 self.lives -= 1
                 self.hits += 1
                 self.combo = 0
                 self.combo_timer = 0.0
                 self.invuln = INVULN_TIME
-                barrier.z = DESPAWN_Z
                 self._emit("hit")
                 break
         for orb in self.orbs_list:
-            if orb.lane == self.lane and abs(orb.z) < HIT_Z:
+            magnetised = self.magnet_timer > 0.0 and abs(orb.z) < MAGNET_Z
+            if (orb.lane == self.lane and abs(orb.z) < HIT_Z) or magnetised:
                 self.orbs += 1
                 self.combo = min(MAX_COMBO, self.combo + 1)
                 self.combo_timer = COMBO_WINDOW
@@ -252,6 +309,24 @@ class NeonDashSim:
                 orb.z = DESPAWN_Z
                 self._emit("pickup", f"COMBO x{self.combo}")
                 break
+        for powerup in self.powerups:
+            if powerup.lane != self.lane or abs(powerup.z) >= HIT_Z:
+                continue
+            if powerup.kind == PICKUP_SHIELD:
+                self.shields = min(MAX_SHIELDS, self.shields + 1)
+                label = "SHIELD UP"
+            elif powerup.kind == PICKUP_SLOW:
+                self.slow_timer = SLOW_TIME
+                label = "SLOW MOTION"
+            else:
+                self.magnet_timer = MAGNET_TIME
+                label = "MAGNET"
+            self.bonus += POWERUP_BONUS
+            self.score = int(self.distance) + self.bonus
+            self.best = max(self.best, self.score)
+            powerup.z = DESPAWN_Z
+            self._emit("powerup", label)
+            break
         if self.lives <= 0 and self.state == "running":
             self.state = "over"
             self._emit("game_over")
@@ -284,11 +359,14 @@ class NeonDashSim:
             "best_combo": self.best_combo,
             "orbs": self.orbs,
             "near_misses": self.near_misses,
+            "shields": self.shields,
+            "slow": round(self.slow_timer, 3),
+            "magnet": round(self.magnet_timer, 3),
             "bonus": self.bonus,
-            "invuln": round(self.invuln, 3),
             "banner": self.banner,
             "barriers": [[b.lane, round(b.z, 3), b.kind] for b in self.barriers],
             "orbs_list": [[o.lane, round(o.z, 3)] for o in self.orbs_list],
+            "powerups": [[p.lane, round(p.z, 3), p.kind] for p in self.powerups],
         }
 
     def full_state(self) -> dict[str, object]:
@@ -296,15 +374,19 @@ class NeonDashSim:
         return {
             "rng": self.rng.snapshot().to_dict(),
             "time": round(self.time, 6),
+            "ready_t": round(self.ready_t, 6),
             "spawn_timer": round(self.spawn_timer, 6),
             "spawn_interval": round(self.spawn_interval, 6),
             "vy": round(self.vy, 6),
             "grounded": self.grounded,
             "axis_prev": round(self._axis_prev, 6),
             "combo_timer": round(self.combo_timer, 6),
+            "slow_timer": round(self.slow_timer, 6),
+            "magnet_timer": round(self.magnet_timer, 6),
             "event_id": self.event_id,
             "barriers": [
                 [b.lane, round(b.z, 6), b.kind, b.passed] for b in self.barriers
             ],
             "orbs_list": [[o.lane, round(o.z, 6)] for o in self.orbs_list],
+            "powerups": [[p.lane, round(p.z, 6), p.kind] for p in self.powerups],
         }

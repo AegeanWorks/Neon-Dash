@@ -69,6 +69,7 @@ neon-dash/
 ├── REUSE.toml                <- machine-readable SPDX metadata
 ├── LICENSES/
 │   └── LicenseRef-AGL-1.1.txt
+├── assets/                   <- generated logo and social-preview candidates
 ├── inventory.py              <- AI-compat control inventory
 ├── demo.py                   <- headless scripted drive (WORLD-DELTA lines)
 ├── play.py                   <- one-click launcher (adds both projects to sys.path)

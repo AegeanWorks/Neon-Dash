@@ -15,7 +15,7 @@
     "deterministic-sim"
   ],
   "gates": {},
-  "ui_required": true,
+  "ui_required": false,
   "map_coverage": "skip",
   "review_required": false,
   "mechanics_required": true,

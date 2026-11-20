@@ -1,67 +1,20 @@
 {
   "version": 1,
   "active_task": {
-    "task_id": "neon-dash-records",
+    "task_id": "neon-dash-warden-replay",
     "last_phase": "in_progress",
     "active_phase": 5,
     "status": "completed",
-    "updated_at": 1795196521.844356,
+    "updated_at": 1795198561.4277296,
     "owner": "opencode:session",
-    "lease_until": 1795203721.844356,
+    "lease_until": 1795205761.4277296,
     "started_by": "opencode:session",
     "continuations": [],
-    "completed_at": 1795196560.1725376,
-    "completed_head": "107582081b42e0e72a804234575f9c2d3d087147",
-    "completed_tree": "efa6697cba1654f23fa0d6cba4fb3ca8cf3c7329"
+    "completed_at": 1795198601.2769067,
+    "completed_head": "8f799ab3bfbe48c788ba13f7d908b6a882f424db",
+    "completed_tree": "2a4564f8f8df9cd90426a9095ce3a5bbc02ae36c"
   },
   "checkpoints": [
-    {
-      "task_id": "neon-dash-game",
-      "phase": "in_progress",
-      "phase_num": 4,
-      "description": "Phase 4: 5/5 gates pass (hygiene, guidelines, secrets, compat, test); 14 tests green; --describe and headless sim verified",
-      "files_affected": [],
-      "status": "in_progress",
-      "timestamp": 1795169375.8877184,
-      "timestamp_str": "2026-11-20 13:09:35",
-      "agent": "opencode:session",
-      "checklists": "passed"
-    },
-    {
-      "task_id": "neon-dash-game",
-      "phase": "completed",
-      "phase_num": 5,
-      "description": "Task 'neon-dash-game' completed successfully.",
-      "status": "completed",
-      "timestamp": 1795169507.572618,
-      "timestamp_str": "2026-11-20 13:11:47",
-      "agent": "opencode:session",
-      "head": "0ed19dcf8ee4ec8d4b3ce243ccac73c81843f4f8",
-      "delivery": {
-        "roots": [
-          "."
-        ],
-        "forced": false
-      }
-    },
-    {
-      "task_id": "neon-dash-screenshot",
-      "phase": "in_progress",
-      "phase_num": 2,
-      "description": "[1/1] Capture headless gameplay screenshot and deconflict HUD from Keystone's built-in overlay",
-      "files_affected": [],
-      "status": "in_progress",
-      "timestamp": 1795173451.2784336,
-      "timestamp_str": "2026-11-20 14:17:31",
-      "agent": "opencode:session",
-      "impact_assessment": {
-        "why": "User asked for an in-game screenshot; the first capture showed the game HUD overlapping Keystone's built-in overlay text.",
-        "benefits": "A committed visual proof of gameplay plus a clean, readable HUD.",
-        "risks": "contract: draw_ui signature unchanged; dependency: Keystone headless renderer and its PNG report; concurrency: none; state: screenshot is generated evidence, not game state.",
-        "mitigation": "Regenerated the screenshot at frame 180, re-ran 14 tests and the strict gate, committed PNG + report."
-      },
-      "plan_digest": "9f69293d363731272a47eeaf945d27ee649e4b238de13ff5f799d724d90d770b"
-    },
     {
       "task_id": "neon-dash-screenshot",
       "phase": "in_progress",
@@ -319,6 +272,53 @@
       "timestamp_str": "2026-11-20 20:42:40",
       "agent": "opencode:session",
       "head": "107582081b42e0e72a804234575f9c2d3d087147",
+      "delivery": {
+        "roots": [
+          "."
+        ],
+        "forced": false
+      }
+    },
+    {
+      "task_id": "neon-dash-warden-replay",
+      "phase": "in_progress",
+      "phase_num": 2,
+      "description": "[1/3] Add a final-zone Warden boss defeated by orb charges; [2/3] record inputs and export replayable action logs on run end; [3/3] tests, evidence, docs and strict gate",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795198009.6593127,
+      "timestamp_str": "2026-11-20 21:06:49",
+      "agent": "opencode:session",
+      "impact_assessment": {
+        "why": "User said to keep working without stopping; the final zone lacks a climax and runs cannot be replayed or shared.",
+        "benefits": "A bossObjective in zone 3 gives the campaign a climax, and exported action logs let any run be reproduced with Keystone's --actions simulator.",
+        "risks": "contract: keep GameModule ops and deterministic replay; dependency: replay writes use atomic JSON with an injectable REPLAY_DIR; concurrency: none; state: Warden and input log must be in snapshot/full_state and tests must redirect replay writes.",
+        "mitigation": "Warden uses fixed constants and seeded spawn; replay directory is a module global redirected in tests; failing-first tests cover boss damage, defeat, replay shape and determinism; strict gate before commit."
+      },
+      "plan_digest": "7d59c6b8ef8e5b3096d7baed165463102601a163e10bbc49c2a43b1235f58b1d"
+    },
+    {
+      "task_id": "neon-dash-warden-replay",
+      "phase": "in_progress",
+      "phase_num": 4,
+      "description": "Phase 4: 54 tests pass; 5/5 gates pass; Warden evidence captured and replay export verified loadable",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795198561.4277296,
+      "timestamp_str": "2026-11-20 21:16:01",
+      "agent": "opencode:session",
+      "checklists": "passed"
+    },
+    {
+      "task_id": "neon-dash-warden-replay",
+      "phase": "completed",
+      "phase_num": 5,
+      "description": "Task 'neon-dash-warden-replay' completed successfully.",
+      "status": "completed",
+      "timestamp": 1795198601.5364308,
+      "timestamp_str": "2026-11-20 21:16:41",
+      "agent": "opencode:session",
+      "head": "8f799ab3bfbe48c788ba13f7d908b6a882f424db",
       "delivery": {
         "roots": [
           "."

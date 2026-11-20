@@ -2,13 +2,17 @@
 
 [![Built with AIKit](https://img.shields.io/badge/built%20with-AIKit-6f42c1)](https://github.com/AegeanWorks/AIKit)
 
-Neon Dash is a deterministic 3D endless obstacle-dodger on the Keystone engine: start from a title screen, dodge tall walls, jump low barriers, chain orb combos and near misses, grab shield/slow/magnet power-ups, climb stages, and keep a high score across sessions.
+Neon Dash is a deterministic 3D obstacle-dodger on the Keystone engine: start from a title screen, dodge tall walls and lane-tracking hunter drones, jump low barriers, chain orb combos and near misses, grab shield/slow/magnet power-ups, and escape at 1200 m — or switch to endless mode and keep a high score across sessions.
 
 Keystone owns the window, OpenGL context, renderer, fixed clock, input sampling and screenshots (`projects/keystone`). This package owns the run state, rules, feedback and scene. It loads with `--game neon_dash.game:NeonDashGameIntro` (with start screen) or `NeonDashGame` (headless, no intro).
 
 ![Neon Dash start screen](evidence/neon-dash-start.png)
 
 ![Neon Dash gameplay: combo, near-miss banner, particles and barriers](evidence/neon-dash-gameplay.png)
+
+![Neon Dash hunter drone closing in, with the escape progress bar](evidence/neon-dash-hunter.png)
+
+![Neon Dash escape/victory screen](evidence/neon-dash-victory.png)
 
 ![Neon Dash game over: final score and run statistics](evidence/neon-dash-game-over.png)
 
@@ -30,10 +34,10 @@ Keystone owns the window, OpenGL context, renderer, fixed clock, input sampling 
 | Change lane | `A` / `D` (or the `right` axis) |
 | Start the run / jump a **low** barrier | `Space` |
 | Dodge a **tall** wall | change lane — it cannot be jumped |
-| Pause / open the menu | `P` (adds **RESTART RUN** and **TOGGLE MUSIC**) |
+| Pause / open the menu | `P` (adds **RESTART RUN**, **TOGGLE MUSIC**, **TOGGLE GOAL**) |
 | Restart a run | `R` |
 
-Three lanes, three lives. Obstacles scroll toward the runner in two varieties: magenta low barriers you jump and orange tall walls you must dodge. Every row leaves at least one lane open. The run begins on a start screen and auto-starts headless drives after 2.5 s.
+Three lanes, three lives. Obstacles scroll toward the runner in two varieties: magenta low barriers you jump and orange tall walls you must dodge. Every row leaves at least one lane open. From 400 m onward, red **hunter drones** approach more slowly but shift one lane toward you every second — juke them at the last moment. The run begins on a start screen and auto-starts headless drives after 2.5 s.
 
 ## Scoring and progression
 
@@ -42,6 +46,7 @@ Three lanes, three lives. Obstacles scroll toward the runner in two varieties: m
 - Slipping past a barrier in another lane scores a **near miss** (+10) with an on-screen cue.
 - Every 300 m advances a **stage** (up to 6), announced by a banner and raising speed and wall frequency.
 - Pickups: cyan **shield** absorbs one hit (stacks to 2), blue **slow** cuts world speed to 60% for 6 s, purple **magnet** pulls orbs from any lane for 8 s. Each grants +50.
+- The goal is to reach **1200 m** and escape; the top-centre bar tracks progress. **TOGGLE GOAL** in the pause menu switches to endless mode. Escapes increment a persisted win count.
 - The best score is written atomically to `saves/profile.json` when a run ends, so it survives restarts. The game-over panel shows distance, orbs, best combo and near misses.
 
 ## Run and verify
@@ -62,6 +67,8 @@ python demo.py --scripted --seed 42
 # reproducible screenshot with a survival bot driving the real game
 python scripts/capture.py --frames 600 --seed 7 --out evidence/neon-dash-gameplay.png --report evidence/neon-dash-gameplay.json
 python scripts/capture.py --intro --frames 1 --out evidence/neon-dash-start.png --report evidence/neon-dash-start.json
+python scripts/capture.py --frames 600 --seed 7 --hunter --out evidence/neon-dash-hunter.png --report evidence/neon-dash-hunter.json
+python scripts/capture.py --frames 1 --seed 3 --victory --out evidence/neon-dash-victory.png --report evidence/neon-dash-victory.json
 # render the deterministic soundtrack (Keystone audio is data-only, so this is a WAV artifact)
 python scripts/music.py --out evidence/neon-dash-loop.wav --seed 7
 ```
@@ -104,6 +111,10 @@ neon-dash/
 │   ├── neon-dash-gameplay.json
 │   ├── neon-dash-game-over.png
 │   ├── neon-dash-game-over.json
+│   ├── neon-dash-hunter.png
+│   ├── neon-dash-hunter.json
+│   ├── neon-dash-victory.png
+│   ├── neon-dash-victory.json
 │   └── neon-dash-loop.wav
 ├── scripts/
 │   ├── capture.py            <- deterministic bot-driven screenshot capture
@@ -115,7 +126,7 @@ neon-dash/
 ├── start-neon-dash.sh        <- macOS/Linux launcher
 ├── neon_dash/                <- the game plug-in
 │   ├── __init__.py           <- package exports
-│   ├── sim.py                <- rules, obstacles, power-ups, combo, stages, intro
+│   ├── sim.py                <- rules, obstacles, hunters, power-ups, stages, goal, intro
 │   ├── game.py               <- GameModule adapter: scene, input, particles, audio, shake, menu
 │   ├── ui.py                 <- presentation-only HUD drawing
 │   ├── profile.py            <- atomic best-score persistence

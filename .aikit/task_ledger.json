@@ -3,13 +3,16 @@
   "active_task": {
     "task_id": "neon-dash-game",
     "last_phase": "in_progress",
-    "active_phase": 4,
-    "status": "in_progress",
+    "active_phase": 5,
+    "status": "completed",
     "updated_at": 1795169375.8877184,
     "owner": "opencode:session",
     "lease_until": 1795176575.8877184,
     "started_by": "opencode:session",
-    "continuations": []
+    "continuations": [],
+    "completed_at": 1795169507.4873157,
+    "completed_head": "0ed19dcf8ee4ec8d4b3ce243ccac73c81843f4f8",
+    "completed_tree": "4ca9919aad21f1660e92c99c4f98aaea0a20a1d9"
   },
   "checkpoints": [
     {
@@ -41,6 +44,23 @@
       "timestamp_str": "2026-11-20 13:09:35",
       "agent": "opencode:session",
       "checklists": "passed"
+    },
+    {
+      "task_id": "neon-dash-game",
+      "phase": "completed",
+      "phase_num": 5,
+      "description": "Task 'neon-dash-game' completed successfully.",
+      "status": "completed",
+      "timestamp": 1795169507.572618,
+      "timestamp_str": "2026-11-20 13:11:47",
+      "agent": "opencode:session",
+      "head": "0ed19dcf8ee4ec8d4b3ce243ccac73c81843f4f8",
+      "delivery": {
+        "roots": [
+          "."
+        ],
+        "forced": false
+      }
     }
   ]
 }

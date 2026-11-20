@@ -1,18 +1,18 @@
 {
   "version": 1,
   "active_task": {
-    "task_id": "neon-dash-hunter-goal",
+    "task_id": "neon-dash-campaign",
     "last_phase": "in_progress",
     "active_phase": 5,
     "status": "completed",
-    "updated_at": 1795182239.7512999,
+    "updated_at": 1795195742.8740897,
     "owner": "opencode:session",
-    "lease_until": 1795189439.7512999,
+    "lease_until": 1795202942.8740897,
     "started_by": "opencode:session",
     "continuations": [],
-    "completed_at": 1795182270.1201987,
-    "completed_head": "bc5af0b8d2cc68c210e1af865dde8e4830cd2d89",
-    "completed_tree": "f614117574ef071f68cb5ebcbf85c5dd28a78aa3"
+    "completed_at": 1795195776.1239476,
+    "completed_head": "360d0182d230c3dcf35d63c4093611f5e5eac0de",
+    "completed_tree": "4d9b4ea3bc58ef393932c99a77a7904432e3365d"
   },
   "checkpoints": [
     {
@@ -243,6 +243,53 @@
       "timestamp_str": "2026-11-20 16:44:30",
       "agent": "opencode:session",
       "head": "bc5af0b8d2cc68c210e1af865dde8e4830cd2d89",
+      "delivery": {
+        "roots": [
+          "."
+        ],
+        "forced": false
+      }
+    },
+    {
+      "task_id": "neon-dash-campaign",
+      "phase": "in_progress",
+      "phase_num": 2,
+      "description": "[1/3] Split the escape into 3 zones with checkpoint rewards and zone-aware HUD; [2/3] persist best zone and add zone-clear feedback; [3/3] tests, screenshots, docs and strict gate",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795195340.4873557,
+      "timestamp_str": "2026-11-20 20:22:20",
+      "agent": "opencode:session",
+      "impact_assessment": {
+        "why": "User said 'Continue'; a single finish line gives no intermediate payoff, so the run needs staged objectives inside the escape.",
+        "benefits": "Three-zone campaign with checkpoints, escalating hunter cadence, clearer progress and a persistent best-zone record.",
+        "risks": "contract: keep GameModule ops and deterministic replay; dependency: profile schema gains best_zone with a safe default; concurrency: none; state: zone index, marks and rewards must be in snapshot/full_state; profile writes stay isolated in tests.",
+        "mitigation": "Zone marks are fixed constants processed in order; all rewards use seeded-free deterministic rules; tests cover checkpoints, rewards, persistence and determinism; strict gate before commit."
+      },
+      "plan_digest": "ae2a8d6f78c8b67c36941f5c73fe33d8c4ea5078697d4f0518833721e3f68faf"
+    },
+    {
+      "task_id": "neon-dash-campaign",
+      "phase": "in_progress",
+      "phase_num": 4,
+      "description": "Phase 4: 45 tests pass; 5/5 gates pass; zone checkpoint state captured and verified",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795195742.8740897,
+      "timestamp_str": "2026-11-20 20:29:02",
+      "agent": "opencode:session",
+      "checklists": "passed"
+    },
+    {
+      "task_id": "neon-dash-campaign",
+      "phase": "completed",
+      "phase_num": 5,
+      "description": "Task 'neon-dash-campaign' completed successfully.",
+      "status": "completed",
+      "timestamp": 1795195776.213573,
+      "timestamp_str": "2026-11-20 20:29:36",
+      "agent": "opencode:session",
+      "head": "360d0182d230c3dcf35d63c4093611f5e5eac0de",
       "delivery": {
         "roots": [
           "."

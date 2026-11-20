@@ -71,6 +71,13 @@ MAGNET_TIME = 8.0
 MAGNET_Z = 2.2
 MAX_SHIELDS = 2
 
+DIFFICULTIES = ("casual", "normal", "hard")
+DIFFICULTY_TUNING = {
+    "casual": {"lives": 5, "speed": 0.75, "spawn": 1.25},
+    "normal": {"lives": 3, "speed": 1.0, "spawn": 1.0},
+    "hard": {"lives": 2, "speed": 1.3, "spawn": 0.8},
+}
+
 
 @dataclass
 class Barrier:
@@ -117,10 +124,13 @@ class NeonDashSim:
         seed: int = 0,
         intro: bool = False,
         goal_distance: float | None = GOAL_DISTANCE,
+        difficulty: str = "normal",
     ) -> None:
         self.seed = seed
         self.intro = intro
         self.goal_distance = goal_distance
+        self.difficulty = difficulty if difficulty in DIFFICULTY_TUNING else "normal"
+        self.tuning = DIFFICULTY_TUNING[self.difficulty]
         self.rng = RandomStream(seed)
         self.event_id = 0
         self.reset()
@@ -138,7 +148,8 @@ class NeonDashSim:
         self.y = RUNNER_Y
         self.vy = 0.0
         self.grounded = True
-        self.lives = BASE_LIVES
+        self.max_lives = self.tuning["lives"]
+        self.lives = self.max_lives
         self.stage = 1
         self.zone = 1
         self.zones_cleared = 0
@@ -202,7 +213,8 @@ class NeonDashSim:
         factor = SLOW_FACTOR if self.slow_timer > 0.0 else 1.0
         self._steer(right)
         self._jump(jump, dt)
-        self.speed = min(MAX_SPEED, self.speed + (SPEED_RAMP + (self.stage - 1) * 0.04) * dt)
+        ramp = (SPEED_RAMP + (self.stage - 1) * 0.04) * self.tuning["speed"]
+        self.speed = min(MAX_SPEED, self.speed + ramp * dt)
         self.distance += self.speed * factor * dt
         self._update_stage()
         self._update_zones()
@@ -231,7 +243,8 @@ class NeonDashSim:
         self.spawn_timer -= dt * factor
         if self.spawn_timer <= 0.0:
             self._spawn_row()
-            self.spawn_interval = max(MIN_SPAWN, self.spawn_interval - SPAWN_RAMP)
+            shrink = SPAWN_RAMP * self.tuning["spawn"]
+            self.spawn_interval = max(MIN_SPAWN, self.spawn_interval - shrink)
             self.spawn_timer += self.spawn_interval
 
         travel = self.speed * factor * dt
@@ -444,6 +457,7 @@ class NeonDashSim:
         return {
             "game": "neon-dash",
             "state": self.state,
+            "difficulty": self.difficulty,
             "time": round(self.time, 4),
             "distance": round(self.distance, 3),
             "score": self.score,

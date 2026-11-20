@@ -4,6 +4,7 @@ from keystone.headless import run_simulation
 from keystone.input import ActionState
 from keystone.plugin import describe_game, load_game
 from keystone.testing import assert_deterministic
+from keystone.ui.canvas import Canvas
 
 from neon_dash import profile
 from neon_dash.game import NeonDash, NeonDashGame, NeonDashGameIntro
@@ -213,13 +214,22 @@ def test_profile_roundtrip_and_corrupt_fallback(tmp_path) -> None:
     target = tmp_path / "profile.json"
     assert profile.load_profile(target)["best"] == 0
     assert profile.save_profile(
-        {"schema": 1, "best": 777, "runs": 3, "wins": 2, "best_zone": 3}, target
+        {
+            "schema": 1,
+            "best": 777,
+            "runs": 3,
+            "wins": 2,
+            "best_zone": 3,
+            "history": [{"score": 777, "distance": 1200, "zone": 3, "result": "won", "seed": 7}],
+        },
+        target,
     )
     loaded = profile.load_profile(target)
     assert loaded["best"] == 777
     assert loaded["runs"] == 3
     assert loaded["wins"] == 2
     assert loaded["best_zone"] == 3
+    assert loaded["history"][0]["result"] == "won"
     target.write_text("not json", encoding="utf-8")
     assert profile.load_profile(target)["best"] == 0
 
@@ -350,7 +360,7 @@ def test_intro_factory_and_pause_menu() -> None:
     game = NeonDashGameIntro()
     assert game.sim.state == "ready"
     items = game.ui_actions()
-    assert len(items) == 3
+    assert len(items) == 4
     assert all(len(item) == 3 and callable(item[2]) for item in items)
     game._menu_music()
     assert game.music_enabled is False
@@ -484,6 +494,40 @@ def test_best_zone_persists_after_a_run(tmp_path, monkeypatch) -> None:
     assert profile.load_profile()["best_zone"] == 2
 
 
+def test_difficulty_changes_lives_and_ramp() -> None:
+    assert NeonDashSim(difficulty="casual").max_lives == 5
+    assert NeonDashSim(difficulty="hard").max_lives == 2
+    casual = NeonDashSim(difficulty="casual")
+    hard = NeonDashSim(difficulty="hard")
+    for _ in range(120):
+        casual.step(STEP)
+        hard.step(STEP)
+    assert hard.speed > casual.speed
+
+
+def test_menu_cycles_difficulty_and_restarts() -> None:
+    game = NeonDash(persist=False)
+    assert game.difficulty == "normal"
+    game._menu_difficulty()
+    assert game.difficulty == "hard"
+    assert game.sim.max_lives == 2
+    game._menu_difficulty()
+    assert game.difficulty == "casual"
+    game._menu_difficulty()
+    assert game.difficulty == "normal"
+
+
+def test_run_history_is_recorded_and_bounded() -> None:
+    data: dict[str, object] = {"history": []}
+    for index in range(12):
+        profile.record_run(
+            data,
+            {"score": index, "distance": index * 10, "zone": 1, "result": "over", "seed": index},
+        )
+    assert len(data["history"]) == profile.HISTORY_LIMIT
+    assert data["history"][0]["score"] == 11
+
+
 def test_hud_draws_score_and_game_over() -> None:
     game = NeonDash(persist=False)
     canvas = _Canvas()
@@ -496,6 +540,12 @@ def test_hud_draws_score_and_game_over() -> None:
     ready_canvas = _Canvas()
     ready.draw_ui(ready_canvas, _State())
     assert any("PRESS SPACE" in text for _, _, text in ready_canvas.texts)
+
+
+def test_title_screen_draws_on_real_canvas() -> None:
+    """Regression: a zero-progress bar must not call rect() with zero width."""
+    game = NeonDashGameIntro()
+    game.draw_ui(Canvas(1280, 720), _State())
 
     game.sim.state = "over"
     game.sim.score = 123

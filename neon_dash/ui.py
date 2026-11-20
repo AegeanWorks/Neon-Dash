@@ -38,14 +38,17 @@ def draw_neon_dash(canvas: object, state: object, sim: object, game: object | No
     if sim.combo > 1 and sim.combo_timer > 0.0:
         bar_width = int(120 * sim.combo_timer / COMBO_WINDOW)
         canvas.rect(center - 60, 88, 120, 4, dim)
-        canvas.rect(center - 60, 88, bar_width, 4, gold)
+        if bar_width > 0:
+            canvas.rect(center - 60, 88, bar_width, 4, gold)
 
     target = sim.next_target()
     bar_w = 260
     canvas.rect(center - bar_w // 2, 96, bar_w, 5, dim)
     if target is not None:
         progress = min(1.0, max(0.0, sim.distance / target))
-        canvas.rect(center - bar_w // 2, 96, int(bar_w * progress), 5, accent)
+        filled = int(bar_w * progress)
+        if filled > 0:
+            canvas.rect(center - bar_w // 2, 96, filled, 5, accent)
         label = f"ZONE {sim.zone}/{ZONE_COUNT}  {int(sim.distance)}/{int(target)}m"
     else:
         canvas.rect(center - bar_w // 2, 96, bar_w, 5, accent)
@@ -70,20 +73,36 @@ def draw_neon_dash(canvas: object, state: object, sim: object, game: object | No
     if effects:
         _centered(canvas, center, height - 100, "  ".join(effects), (0.35, 0.95, 0.90, 1.0), 2)
 
+    max_lives = int(getattr(sim, "max_lives", BASE_LIVES))
     life_w, gap = 18, 6
-    left = center - (BASE_LIVES * (life_w + gap) - gap) // 2
+    left = center - (max_lives * (life_w + gap) - gap) // 2
     _centered(canvas, center, height - 66, "LIVES", white, 2)
-    for index in range(BASE_LIVES):
+    for index in range(max_lives):
         color = danger if index < sim.lives else dim
         canvas.rect(left + index * (life_w + gap), height - 40, life_w, 18, color)
 
     if sim.state == "ready":
-        canvas.rect(center - 240, height // 2 - 110, 480, 220, panel)
-        _centered(canvas, center, height // 2 - 78, "NEON DASH", accent, 4)
-        _centered(canvas, center, height // 2 - 22, "PRESS SPACE TO START", white, 2)
-        _centered(canvas, center, height // 2 + 18, "A / D  change lane", hint, 2)
-        _centered(canvas, center, height // 2 + 42, "SPACE  jump low barriers", hint, 2)
-        _centered(canvas, center, height // 2 + 66, "R  restart   P  pause", hint, 2)
+        mid = height // 2
+        canvas.rect(center - 260, mid - 160, 520, 320, panel)
+        _centered(canvas, center, mid - 132, "NEON DASH", accent, 4)
+        _centered(canvas, center, mid - 82, "PRESS SPACE TO START", white, 2)
+        _centered(canvas, center, mid - 46, "A / D  lane     SPACE  jump low barriers", hint, 2)
+        _centered(canvas, center, mid - 24, "R  restart     P  pause / menu", hint, 2)
+        profile_data = getattr(game, "profile", {}) if game is not None else {}
+        records = (
+            f"MODE {getattr(game, 'difficulty', 'normal').upper()}   "
+            f"BEST {profile_data.get('best', 0)}   ZONE {profile_data.get('best_zone', 0)}   "
+            f"RUNS {profile_data.get('runs', 0)}   WINS {profile_data.get('wins', 0)}"
+        )
+        _centered(canvas, center, mid + 12, records, gold, 2)
+        history = profile_data.get("history") or []
+        for index, run in enumerate(history[:3]):
+            result = "ESCAPED" if run.get("result") == "won" else "RUN ENDED"
+            line = (
+                f"{result}: {run.get('score', 0)} pts  Z{run.get('zone', 1)}  "
+                f"{run.get('distance', 0)}m"
+            )
+            _centered(canvas, center, mid + 44 + index * 24, line, hint, 2)
 
     if sim.state == "won":
         canvas.rect(center - 220, height // 2 - 100, 440, 200, panel)

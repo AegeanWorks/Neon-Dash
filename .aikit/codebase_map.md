@@ -8,9 +8,9 @@
 ## 📊 Codebase Metrics
 - **Total Python Modules**: `13`
 - **Total Classes**: `8`
-- **Total Top-Level Functions**: `66`
-- **Total Class Methods**: `38`
-- **Total Source Lines**: `2004`
+- **Total Top-Level Functions**: `72`
+- **Total Class Methods**: `39`
+- **Total Source Lines**: `2172`
 
 ## 🧭 Map Coverage
 - **Indexed**: python (`13` module(s))
@@ -47,11 +47,11 @@
 ### [`neon_dash/game.py`](neon_dash/game.py)
 > *Neon Dash as a Keystone GameModule plug-in.*
 
-**Size**: `462` lines
+**Size**: `494` lines
 
 **Classes:**
 - `class NeonDash` - *GameModule adapter: translate input, drive the sim, mirror it to a scene.*
-  - Method `.__init__(seed, persist, intro, goal_distance)`
+  - Method `.__init__(seed, persist, intro, goal_distance, difficulty)`
   - Method `.build_scene()` - *Build a fresh scene, node pools and feedback systems (called once).*
   - Method `.update(dt, actions)` - *Sample input, advance the sim, react to events, then mirror to scene.*
   - Method `.snapshot()`
@@ -63,6 +63,7 @@
   - Method `._menu_restart()`
   - Method `._menu_music()`
   - Method `._menu_goal()` - *Switch between the 1200 m escape goal and unlimited endless runs.*
+  - Method `._menu_difficulty()` - *Cycle casual -> normal -> hard, then start a fresh run.*
   - Method `.music_track()` - *Lazily build the deterministic soundtrack (cached per game).*
   - Method `.draw_ui(canvas, state)`
   - Method `._react_events()`
@@ -89,23 +90,25 @@
 ---
 
 ### [`neon_dash/profile.py`](neon_dash/profile.py)
-> *Cross-session best score, written atomically after a run ends.*
+> *Cross-session records, written atomically after a run ends.*
 
-**Size**: `63` lines
+**Size**: `100` lines
 
 **Functions:**
 - `def _target(path)`
 - `def _blank()`
 - `def _non_negative_int(value)`
+- `def _clean_history(value)`
 - `def load_profile(path)` - *Return a safe profile, falling back to zeros on missing or corrupt data.*
 - `def save_profile(profile, path)` - *Atomically persist the profile; return False if the write is impossible.*
+- `def record_run(profile, summary)` - *Prepend one run summary, keeping the history bounded.*
 
 ---
 
 ### [`neon_dash/sim.py`](neon_dash/sim.py)
 > *Neon Dash deterministic simulation core.*
 
-**Size**: `503` lines
+**Size**: `517` lines
 
 **Classes:**
 - `class Barrier` - *One block occupying a single lane: jump the low kind, dodge the tall kind.*
@@ -113,7 +116,7 @@
 - `class PowerUp` - *One timed ability pickup: shield, slow-motion or magnet.*
 - `class Hunter` - *A pursuing drone that juke-shifts lanes and must be dodged.*
 - `class NeonDashSim` - *Advance runner, obstacles and pickups by fixed steps (no I/O).*
-  - Method `.__init__(seed, intro, goal_distance)`
+  - Method `.__init__(seed, intro, goal_distance, difficulty)`
   - Method `.reset()` - *Start a fresh run; the RNG stream continues for the next sequence.*
   - Method `.start()` - *Leave the ready state (jump key or intro timeout).*
   - Method `.step(dt, right, jump, restart)` - *Advance one fixed tick from sampled input flags.*
@@ -136,7 +139,7 @@
 ### [`neon_dash/ui.py`](neon_dash/ui.py)
 > *Neon Dash HUD. Presentation only: reads sim state, never mutates it.*
 
-**Size**: `116` lines
+**Size**: `135` lines
 
 **Functions:**
 - `def _centered(canvas, cx, y, text, color, scale)`
@@ -160,7 +163,7 @@
 ### [`scripts/capture.py`](scripts/capture.py)
 > *Capture a scripted gameplay frame headlessly (no GUI interaction needed).*
 
-**Size**: `85` lines
+**Size**: `101` lines
 
 **Functions:**
 - `def choose_actions(sim)` - *Dodge occupied lanes, prefer orbs, and jump low barriers in this lane.*
@@ -191,7 +194,7 @@
 ### [`tests/test_neon_dash.py`](tests/test_neon_dash.py)
 > *Neon Dash regression shield: contract, rules, feedback, persistence and HUD.*
 
-**Size**: `505` lines
+**Size**: `555` lines
 
 **Classes:**
 - `class _Canvas` - *Minimal canvas double that records draw calls.*
@@ -245,6 +248,10 @@
 - `def test_next_target_tracks_checkpoints()`
 - `def test_endless_mode_has_no_next_target()`
 - `def test_best_zone_persists_after_a_run(tmp_path, monkeypatch)`
+- `def test_difficulty_changes_lives_and_ramp()`
+- `def test_menu_cycles_difficulty_and_restarts()`
+- `def test_run_history_is_recorded_and_bounded()`
 - `def test_hud_draws_score_and_game_over()`
+- `def test_title_screen_draws_on_real_canvas()` - *Regression: a zero-progress bar must not call rect() with zero width.*
 
 ---

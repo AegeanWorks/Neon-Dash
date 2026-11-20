@@ -23,6 +23,8 @@ from keystone.scene import DirectionalLight, Node, PointLight, Scene, Transform
 from . import profile
 from .music import build_track
 from .sim import (
+    DIFFICULTIES,
+    DIFFICULTY_TUNING,
     GOAL_DISTANCE,
     HIGH_TOP,
     LANES,
@@ -53,18 +55,29 @@ class NeonDash:
         persist: bool = True,
         intro: bool = False,
         goal_distance: float | None = GOAL_DISTANCE,
+        difficulty: str = "normal",
     ) -> None:
         self._persist = persist
+        self.difficulty = difficulty if difficulty in DIFFICULTIES else "normal"
         self.music_enabled = True
         self._music_track = None
         self.profile = (
             profile.load_profile()
             if persist
-            else {"schema": profile.SCHEMA, "best": 0, "runs": 0, "wins": 0, "best_zone": 0}
+            else {
+                "schema": profile.SCHEMA,
+                "best": 0,
+                "runs": 0,
+                "wins": 0,
+                "best_zone": 0,
+                "history": [],
+            }
         )
         self.new_best = False
         self._saved_run = False
-        self.sim = NeonDashSim(seed, intro=intro, goal_distance=goal_distance)
+        self.sim = NeonDashSim(
+            seed, intro=intro, goal_distance=goal_distance, difficulty=self.difficulty
+        )
         self.sim.best = self.profile["best"]
 
         self.particles = ParticleSystem()
@@ -282,6 +295,7 @@ class NeonDash:
             ("RESTART RUN", "dash_restart", self._menu_restart),
             ("TOGGLE MUSIC", "dash_music", self._menu_music),
             ("TOGGLE GOAL", "dash_goal", self._menu_goal),
+            ("CYCLE DIFFICULTY", "dash_difficulty", self._menu_difficulty),
         )
 
     def _menu_restart(self) -> None:
@@ -301,6 +315,14 @@ class NeonDash:
         self.sim.goal_distance = (
             None if self.sim.goal_distance is not None else GOAL_DISTANCE
         )
+
+    def _menu_difficulty(self) -> None:
+        """Cycle casual -> normal -> hard, then start a fresh run."""
+        index = DIFFICULTIES.index(self.difficulty)
+        self.difficulty = DIFFICULTIES[(index + 1) % len(DIFFICULTIES)]
+        self.sim.difficulty = self.difficulty
+        self.sim.tuning = DIFFICULTY_TUNING[self.difficulty]
+        self._menu_restart()
 
     def music_track(self) -> object:
         """Lazily build the deterministic soundtrack (cached per game)."""
@@ -366,6 +388,16 @@ class NeonDash:
         self._saved_run = True
         self.profile["runs"] += 1
         self.profile["best_zone"] = max(self.profile["best_zone"], self.sim.zone)
+        profile.record_run(
+            self.profile,
+            {
+                "score": self.sim.score,
+                "distance": int(self.sim.distance),
+                "zone": self.sim.zone,
+                "result": self.sim.state,
+                "seed": self.sim.seed,
+            },
+        )
         if self.sim.score > self.profile["best"]:
             self.profile["best"] = self.sim.score
             self.sim.best = self.sim.score

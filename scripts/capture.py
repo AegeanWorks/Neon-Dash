@@ -56,6 +56,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--hunter", action="store_true", help="inject an approaching hunter before capture")
     parser.add_argument("--victory", action="store_true", help="force the escape/victory state before capture")
     parser.add_argument("--zone", action="store_true", help="cross the first zone checkpoint before capture")
+    parser.add_argument("--records", action="store_true", help="seed sample records for the title screen")
     args = parser.parse_args(argv)
 
     game = NeonDash(seed=args.seed, persist=False, intro=args.intro)
@@ -63,6 +64,21 @@ def main(argv: list[str] | None = None) -> int:
     for _ in range(max(0, args.frames)):
         game.update(STEP, choose_actions(game.sim))
 
+    if args.records:
+        game.sim.best = 1840
+        game.profile.update(
+            {
+                "best": 1840,
+                "runs": 12,
+                "wins": 3,
+                "best_zone": 3,
+                "history": [
+                    {"score": 1840, "distance": 1200, "zone": 3, "result": "won", "seed": 7},
+                    {"score": 960, "distance": 860, "zone": 3, "result": "over", "seed": 6},
+                    {"score": 610, "distance": 510, "zone": 2, "result": "over", "seed": 5},
+                ],
+            }
+        )
     if args.hunter:
         game.sim.hunters.append(Hunter(lane=(game.sim.lane + 1) % 3, z=-11.0))
     if args.zone:

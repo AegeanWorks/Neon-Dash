@@ -2,7 +2,7 @@
 
 [![Built with AIKit](https://img.shields.io/badge/built%20with-AIKit-6f42c1)](https://github.com/AegeanWorks/AIKit)
 
-Neon Dash is a deterministic 3D obstacle-dodger on the Keystone engine: start from a title screen with your run records, pick a difficulty, dodge tall walls and lane-tracking hunter drones, jump low barriers, chain orb combos and near misses, grab shield/slow/magnet power-ups, and clear three checkpoints on the way to escape at 1200 m — or switch to endless mode and keep a high score across sessions.
+Neon Dash is a deterministic 3D obstacle-dodger on the Keystone engine: start from a title screen with your run records, pick a difficulty, dodge tall walls and lane-tracking hunter drones, jump low barriers, chain orb combos and near misses, grab shield/slow/magnet power-ups, clear three checkpoints, and defeat the Warden boss before escaping at 1200 m — or switch to endless mode and keep a high score across sessions. Every run exports a replayable action log.
 
 Keystone owns the window, OpenGL context, renderer, fixed clock, input sampling and screenshots (`projects/keystone`). This package owns the run state, rules, feedback and scene. It loads with `--game neon_dash.game:NeonDashGameIntro` (with start screen) or `NeonDashGame` (headless, no intro).
 
@@ -13,6 +13,8 @@ Keystone owns the window, OpenGL context, renderer, fixed clock, input sampling 
 ![Neon Dash zone checkpoint cleared with a shield reward](evidence/neon-dash-zone.png)
 
 ![Neon Dash hunter drone closing in, with the escape progress bar](evidence/neon-dash-hunter.png)
+
+![Neon Dash Warden boss in the final zone](evidence/neon-dash-warden.png)
 
 ![Neon Dash escape/victory screen](evidence/neon-dash-victory.png)
 
@@ -51,6 +53,7 @@ Three lanes, three lives. Obstacles scroll toward the runner in two varieties: m
 - Every 300 m advances a **stage** (up to 6), announced by a banner and raising speed and wall frequency.
 - Pickups: cyan **shield** absorbs one hit (stacks to 2), blue **slow** cuts world speed to 60% for 6 s, purple **magnet** pulls orbs from any lane for 8 s. Each grants +50.
 - The escape is a three-zone campaign: checkpoints at **400 m** and **800 m** each grant +100 and a shield; **1200 m** is the final escape. The top-centre bar tracks progress to the next zone. **TOGGLE GOAL** in the pause menu switches to endless mode. Escapes increment a persisted win count and the furthest zone reached is saved.
+- At **1000 m** the **Warden** boss appears: a fast lane-shifting drone. Each orb you collect charges it; three charges destroy it for **+500**. Dodge it in another lane for a double near miss, or let a shield absorb its hit.
 - The best score is written atomically to `saves/profile.json` when a run ends, so it survives restarts. The profile also keeps runs, wins, furthest zone and the last 8 run summaries; the title screen shows the current mode, records and three most recent runs. The game-over panel shows distance, orbs, best combo and near misses.
 
 ## Run and verify
@@ -72,10 +75,17 @@ python demo.py --scripted --seed 42
 python scripts/capture.py --frames 600 --seed 7 --out evidence/neon-dash-gameplay.png --report evidence/neon-dash-gameplay.json
 python scripts/capture.py --intro --records --frames 1 --out evidence/neon-dash-start.png --report evidence/neon-dash-start.json
 python scripts/capture.py --frames 1 --seed 5 --zone --out evidence/neon-dash-zone.png --report evidence/neon-dash-zone.json
+python scripts/capture.py --frames 1 --seed 9 --warden --out evidence/neon-dash-warden.png --report evidence/neon-dash-warden.json
 python scripts/capture.py --frames 600 --seed 7 --hunter --out evidence/neon-dash-hunter.png --report evidence/neon-dash-hunter.json
 python scripts/capture.py --frames 1 --seed 3 --victory --out evidence/neon-dash-victory.png --report evidence/neon-dash-victory.json
 # render the deterministic soundtrack (Keystone audio is data-only, so this is a WAV artifact)
 python scripts/music.py --out evidence/neon-dash-loop.wav --seed 7
+```
+
+Every completed run writes a Keystone-compatible action log under `evidence/replays/`. Replay one without a window:
+
+```powershell
+python projects/neon-dash/play.py --actions projects/neon-dash/evidence/replays/run-0-1200.json --simulate
 ```
 
 ## How it uses Keystone
@@ -90,7 +100,8 @@ python scripts/music.py --out evidence/neon-dash-loop.wav --seed 7
 | Particle system | trail, pickup sparkles and hit bursts; the engine renders `game.particles` |
 | Camera shake | hit trauma decays deterministically and offsets the fixed camera |
 | Synth audio / mixer | event cues (pickup, near miss, jump, hit, stage) route through `game.mixer`; `neon_dash/music.py` renders a deterministic WAV loop |
-| Atomic JSON writer | `neon_dash/profile.py` persists the best score via `write_json_atomic` |
+| Atomic JSON writer | `neon_dash/profile.py` persists records; `neon_dash/replay.py` exports action logs for `--actions` |
+| Replay input capture | the sim logs every fixed-step action, so finished runs are reproducible without a window |
 | Fixed-step headless sim | `python -m pytest -q` and `--simulate` drive the sim without a window |
 | Replay hashing | `full_state()` exposes RNG and velocities; `snapshot()` is the public score record |
 | Scene graph / primitives / materials | floor, lane lines, runner, barrier pools and orb pool |
@@ -118,11 +129,14 @@ neon-dash/
 │   ├── neon-dash-game-over.json
 │   ├── neon-dash-zone.png
 │   ├── neon-dash-zone.json
+│   ├── neon-dash-warden.png
+│   ├── neon-dash-warden.json
 │   ├── neon-dash-hunter.png
 │   ├── neon-dash-hunter.json
 │   ├── neon-dash-victory.png
 │   ├── neon-dash-victory.json
-│   └── neon-dash-loop.wav
+│   ├── neon-dash-loop.wav
+│   └── replays/                <- exported per-run action logs (generated)
 ├── scripts/
 │   ├── capture.py            <- deterministic bot-driven screenshot capture
 │   └── music.py              <- soundtrack WAV renderer (sets Keystone path)
@@ -136,7 +150,8 @@ neon-dash/
 │   ├── sim.py                <- rules, obstacles, hunters, power-ups, stages, zones, goal, intro
 │   ├── game.py               <- GameModule adapter: scene, input, particles, audio, shake, menu
 │   ├── ui.py                 <- presentation-only HUD drawing
-│   ├── profile.py            <- atomic best-score persistence
+│   ├── profile.py            <- atomic records persistence
+│   ├── replay.py             <- replayable action-log export
 │   └── music.py              <- deterministic soundtrack generation and WAV export
 ├── tests/                    <- regression shield
 │   ├── conftest.py           <- Keystone import path and isolated profile writes

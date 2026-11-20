@@ -16,6 +16,7 @@ for candidate in (PROJECT_DIR, KEYSTONE_DIR):
 @pytest.fixture(autouse=True)
 def _isolated_profile(tmp_path, monkeypatch):
     """Every test's high-score writes land in a temporary directory."""
-    from neon_dash import profile
+    from neon_dash import profile, replay
 
     monkeypatch.setattr(profile, "SAVE_PATH", tmp_path / "profile.json")
+    monkeypatch.setattr(replay, "REPLAY_DIR", tmp_path / "replays")

@@ -70,6 +70,9 @@ def draw_neon_dash(canvas: object, state: object, sim: object, game: object | No
         effects.append(f"MAGNET {sim.magnet_timer:.1f}s")
     if any(hunter.z > -14.0 for hunter in sim.hunters):
         effects.append("HUNTER")
+    warden = getattr(sim, "warden", None)
+    if warden is not None:
+        effects.append(f"WARDEN {warden.charge}/3")
     if effects:
         _centered(canvas, center, height - 100, "  ".join(effects), (0.35, 0.95, 0.90, 1.0), 2)
 

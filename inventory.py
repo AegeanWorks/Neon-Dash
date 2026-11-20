@@ -18,3 +18,5 @@ if __name__ == "__main__":
     print('handler|hunter|neon_dash.sim:NeonDashSim._update_hunters')
     print('handler|goal|neon_dash.game:NeonDash._menu_goal')
     print('handler|zone|neon_dash.sim:NeonDashSim._update_zones')
+    print('handler|warden|neon_dash.sim:NeonDashSim._update_warden')
+    print('handler|replay|neon_dash.replay:save_actions')

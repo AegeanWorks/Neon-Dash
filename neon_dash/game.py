@@ -20,7 +20,7 @@ from keystone.particles import Emitter, ParticleSystem
 from keystone.primitives import cube, plane, sphere
 from keystone.scene import DirectionalLight, Node, PointLight, Scene, Transform
 
-from . import profile
+from . import profile, replay
 from .music import build_track
 from .sim import (
     DIFFICULTIES,
@@ -42,6 +42,7 @@ BARRIER_POOL = 24
 ORB_POOL = 12
 POWERUP_POOL = 6
 HUNTER_POOL = 2
+WARDEN_POOL = 1
 
 
 class NeonDash:
@@ -103,6 +104,7 @@ class NeonDash:
         self.orb_nodes: list[Node] = []
         self.powerup_nodes: list[Node] = []
         self.hunter_nodes: list[Node] = []
+        self.warden_nodes: list[Node] = []
 
     # -- GameModule contract -------------------------------------------------
     def build_scene(self) -> Scene:
@@ -122,6 +124,7 @@ class NeonDash:
         assets.register("material.slow", Material(color=Vec3(0.35, 0.60, 1.0), specular=0.9, shininess=110.0))
         assets.register("material.magnet", Material(color=Vec3(0.75, 0.40, 1.0), specular=0.9, shininess=110.0))
         assets.register("material.hunter", Material(color=Vec3(1.0, 0.16, 0.12), specular=0.9, shininess=110.0))
+        assets.register("material.warden", Material(color=Vec3(0.70, 0.18, 1.0), specular=1.0, shininess=120.0))
         assets.register("material.line", Material(color=Vec3(0.10, 0.24, 0.34), specular=0.1, shininess=8.0))
 
         scene.background = Vec3(0.020, 0.025, 0.050)
@@ -228,6 +231,20 @@ class NeonDash:
             )
             scene.add(node)
             self.hunter_nodes.append(node)
+
+        self.warden_nodes = []
+        for index in range(WARDEN_POOL):
+            node = Node(
+                f"warden-{index}",
+                id=f"warden-{index}",
+                tags={"boss"},
+                visible=False,
+                transform=Transform(scale=Vec3(2.4, 2.4, 2.4)),
+                mesh=assets.require("mesh.orb").payload,
+                material=assets.require("material.warden").payload,
+            )
+            scene.add(node)
+            self.warden_nodes.append(node)
 
         self.particles.add(Emitter(name="trail", rate=0.0, lifetime=0.35, speed=1.2,
                                    spread=0.5, direction=Vec3(0.0, 0.0, 1.0),
@@ -363,6 +380,13 @@ class NeonDash:
             self.particles.burst("pickup_fx", 48, Vec3(self.sim.x, 1.2, -0.6))
             self.shake.add(0.3)
             self.mixer.play(self.clips["stage"], gain=0.7, pitch=1.3)
+        elif event == "warden":
+            self.shake.add(0.6)
+            self.mixer.play(self.clips["stage"], gain=0.8, pitch=0.7)
+        elif event == "warden_down":
+            self.particles.burst("pickup_fx", 96, Vec3(self.sim.x, 1.2, -0.6))
+            self.shake.add(0.9)
+            self.mixer.play(self.clips["stage"], gain=0.9)
         elif event == "hunter":
             self.mixer.play(self.clips["hit"], gain=0.4, pitch=1.6)
         elif event == "start":
@@ -397,6 +421,9 @@ class NeonDash:
                 "result": self.sim.state,
                 "seed": self.sim.seed,
             },
+        )
+        replay.save_actions(
+            self.sim.input_log, seed=self.sim.seed, score=self.sim.score
         )
         if self.sim.score > self.profile["best"]:
             self.profile["best"] = self.sim.score
@@ -473,6 +500,17 @@ class NeonDash:
                         hunter.z,
                     ),
                     rotation=spin,
+                )
+        for index, node in enumerate(self.warden_nodes):
+            warden = sim.warden
+            node.visible = warden is not None and index == 0
+            if warden is not None and index == 0:
+                spin = Quat.from_axis_angle(Vec3(0.0, 1.0, 0.0), sim.time * 2.2)
+                node.transform = replace(
+                    node.transform,
+                    position=Vec3(LANES[warden.lane], 1.5, warden.z),
+                    rotation=spin,
+                    scale=Vec3(2.4 + warden.charge * 0.2, 2.4 + warden.charge * 0.2, 2.4),
                 )
         offset = self.shake.sample()
         self.scene.camera.position = Vec3(

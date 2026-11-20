@@ -70,6 +70,12 @@ SLOW_TIME = 6.0
 MAGNET_TIME = 8.0
 MAGNET_Z = 2.2
 MAX_SHIELDS = 2
+WARDEN_AT_DISTANCE = 1000.0
+WARDEN_SPEED_FACTOR = 0.5
+WARDEN_RETARGET = 0.7
+WARDEN_CHARGES = 3
+WARDEN_BONUS = 500
+INPUT_LOG_LIMIT = 7200
 
 DIFFICULTIES = ("casual", "normal", "hard")
 DIFFICULTY_TUNING = {
@@ -113,6 +119,17 @@ class Hunter:
     lane: int
     z: float
     retarget: float = HUNTER_RETARGET
+    passed: bool = False
+
+
+@dataclass
+class Warden:
+    """Final-zone boss: dodge it, or feed it three orbs to destroy it."""
+
+    lane: int
+    z: float
+    retarget: float = WARDEN_RETARGET
+    charge: int = 0
     passed: bool = False
 
 
@@ -178,6 +195,10 @@ class NeonDashSim:
         self.powerups: list[PowerUp] = []
         self.hunters: list[Hunter] = []
         self.next_hunter_at = HUNTER_SPAWN_DISTANCE
+        self.warden: Warden | None = None
+        self.warden_spawned = False
+        self.wardens_defeated = 0
+        self.input_log: list[dict[str, object]] = []
 
     def start(self) -> None:
         """Leave the ready state (jump key or intro timeout)."""
@@ -194,6 +215,7 @@ class NeonDashSim:
     ) -> None:
         """Advance one fixed tick from sampled input flags."""
         dt = max(0.0, min(float(dt), MAX_DT))
+        self._log_input(right, jump, restart)
         if restart:
             self.reset()
             self._emit("restart", "NEW RUN")
@@ -218,7 +240,9 @@ class NeonDashSim:
         self.distance += self.speed * factor * dt
         self._update_stage()
         self._update_zones()
-        self._update_hunters(dt, self.speed * factor * dt)
+        travel = self.speed * factor * dt
+        self._update_hunters(dt, travel)
+        self._update_warden(dt, travel)
         if (
             self.goal_distance is not None
             and self.distance >= self.goal_distance
@@ -247,7 +271,6 @@ class NeonDashSim:
             self.spawn_interval = max(MIN_SPAWN, self.spawn_interval - shrink)
             self.spawn_timer += self.spawn_interval
 
-        travel = self.speed * factor * dt
         for barrier in self.barriers:
             barrier.z += travel
         for orb in self.orbs_list:
@@ -259,6 +282,52 @@ class NeonDashSim:
         self.orbs_list = [o for o in self.orbs_list if o.z < DESPAWN_Z]
         self.powerups = [p for p in self.powerups if p.z < DESPAWN_Z]
         self.hunters = [h for h in self.hunters if h.z < DESPAWN_Z]
+
+    def _log_input(self, right: float, jump: bool, restart: bool) -> None:
+        """Record one Keystone-compatible action for replay export."""
+        pressed: list[str] = []
+        if jump:
+            pressed.append("jump")
+        if restart:
+            pressed.append("restart")
+        self.input_log.append(
+            {
+                "forward": 0.0,
+                "right": right,
+                "up": 0.0,
+                "look_yaw": 0.0,
+                "look_pitch": 0.0,
+                "pressed": pressed,
+                "held": [],
+                "pointer": [0.0, 0.0],
+                "mouse_clicked": False,
+            }
+        )
+        if len(self.input_log) > INPUT_LOG_LIMIT:
+            del self.input_log[0]
+
+    def _update_warden(self, dt: float, travel: float) -> None:
+        """Spawn the boss in the final zone; it jukes faster than a hunter."""
+        if (
+            not self.warden_spawned
+            and self.goal_distance is not None
+            and self.distance >= WARDEN_AT_DISTANCE
+        ):
+            lane = self.rng.randint(0, LANE_COUNT - 1)
+            self.warden = Warden(lane=lane, z=-34.0)
+            self.warden_spawned = True
+            self._emit("warden", "WARDEN!")
+        if self.warden is None:
+            return
+        warden = self.warden
+        warden.z += travel * WARDEN_SPEED_FACTOR
+        warden.retarget -= dt
+        if warden.retarget <= 0.0:
+            warden.retarget = WARDEN_RETARGET
+            if warden.lane < self.lane:
+                warden.lane += 1
+            elif warden.lane > self.lane:
+                warden.lane -= 1
 
     def _update_zones(self) -> None:
         """Cross each checkpoint in order, awarding a shield and bonus."""
@@ -372,6 +441,13 @@ class NeonDashSim:
                     self.near_misses += 1
                     self.bonus += NEAR_MISS_BONUS
                     self._emit("near_miss", "NEAR MISS")
+        warden = self.warden
+        if warden is not None and not warden.passed and warden.z >= 0.0:
+            warden.passed = True
+            if warden.lane != self.lane and self.state == "running":
+                self.near_misses += 1
+                self.bonus += NEAR_MISS_BONUS * 2
+                self._emit("near_miss", "WARDEN DODGED")
         if self.invuln <= 0.0:
             for barrier in self.barriers:
                 if barrier.lane != self.lane or abs(barrier.z) >= HIT_Z:
@@ -409,6 +485,21 @@ class NeonDashSim:
                     self.invuln = INVULN_TIME
                     self._emit("hit")
                     break
+        warden = self.warden
+        if self.invuln <= 0.0 and warden is not None:
+            if warden.lane == self.lane and abs(warden.z) < HIT_Z:
+                self.warden = None
+                if self.shields > 0:
+                    self.shields -= 1
+                    self.invuln = INVULN_TIME
+                    self._emit("shield_break", "SHIELD BROKEN")
+                else:
+                    self.lives -= 1
+                    self.hits += 1
+                    self.combo = 0
+                    self.combo_timer = 0.0
+                    self.invuln = INVULN_TIME
+                    self._emit("hit")
         for orb in self.orbs_list:
             magnetised = self.magnet_timer > 0.0 and abs(orb.z) < MAGNET_Z
             if (orb.lane == self.lane and abs(orb.z) < HIT_Z) or magnetised:
@@ -421,6 +512,15 @@ class NeonDashSim:
                 self.best = max(self.best, self.score)
                 orb.z = DESPAWN_Z
                 self._emit("pickup", f"COMBO x{self.combo}")
+                if self.warden is not None:
+                    self.warden.charge += 1
+                    if self.warden.charge >= WARDEN_CHARGES:
+                        self.warden = None
+                        self.wardens_defeated += 1
+                        self.bonus += WARDEN_BONUS
+                        self.score = int(self.distance) + self.bonus
+                        self.best = max(self.best, self.score)
+                        self._emit("warden_down", "WARDEN DOWN")
                 break
         for powerup in self.powerups:
             if powerup.lane != self.lane or abs(powerup.z) >= HIT_Z:
@@ -486,6 +586,13 @@ class NeonDashSim:
             "orbs_list": [[o.lane, round(o.z, 3)] for o in self.orbs_list],
             "powerups": [[p.lane, round(p.z, 3), p.kind] for p in self.powerups],
             "hunters": [[h.lane, round(h.z, 3)] for h in self.hunters],
+            "warden": (
+                [self.warden.lane, round(self.warden.z, 3), self.warden.charge]
+                if self.warden is not None
+                else None
+            ),
+            "warden_spawned": self.warden_spawned,
+            "wardens_defeated": self.wardens_defeated,
         }
 
     def full_state(self) -> dict[str, object]:
@@ -514,4 +621,17 @@ class NeonDashSim:
                 [h.lane, round(h.z, 6), round(h.retarget, 6), h.passed]
                 for h in self.hunters
             ],
+            "warden": (
+                [
+                    self.warden.lane,
+                    round(self.warden.z, 6),
+                    round(self.warden.retarget, 6),
+                    self.warden.charge,
+                    self.warden.passed,
+                ]
+                if self.warden is not None
+                else None
+            ),
+            "warden_spawned": self.warden_spawned,
+            "wardens_defeated": self.wardens_defeated,
         }

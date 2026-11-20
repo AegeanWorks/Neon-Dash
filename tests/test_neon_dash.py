@@ -1,12 +1,12 @@
 """Neon Dash regression shield: contract, rules, feedback, persistence and HUD."""
 
-from keystone.headless import run_simulation
+from keystone.headless import load_actions, run_simulation
 from keystone.input import ActionState
 from keystone.plugin import describe_game, load_game
 from keystone.testing import assert_deterministic
 from keystone.ui.canvas import Canvas
 
-from neon_dash import profile
+from neon_dash import profile, replay
 from neon_dash.game import NeonDash, NeonDashGame, NeonDashGameIntro
 from neon_dash.sim import (
     GOAL_DISTANCE,
@@ -24,6 +24,9 @@ from neon_dash.sim import (
     RUNNER_HALF,
     RUNNER_Y,
     STAGE_DISTANCE,
+    WARDEN_AT_DISTANCE,
+    WARDEN_BONUS,
+    WARDEN_CHARGES,
     ZONE_BONUS,
     ZONE_COUNT,
     ZONE_MARKS,
@@ -526,6 +529,70 @@ def test_run_history_is_recorded_and_bounded() -> None:
         )
     assert len(data["history"]) == profile.HISTORY_LIMIT
     assert data["history"][0]["score"] == 11
+
+
+def test_warden_spawns_in_final_zone() -> None:
+    sim = NeonDashSim()
+    sim.next_hunter_at = float("inf")
+    sim.distance = WARDEN_AT_DISTANCE - 0.05
+    sim.step(STEP)
+    assert sim.warden is not None
+    assert sim.warden_spawned is True
+    assert sim.last_event == "warden"
+
+
+def test_orbs_charge_and_destroy_warden() -> None:
+    sim = NeonDashSim()
+    sim.distance = WARDEN_AT_DISTANCE + 1.0
+    sim.step(STEP)
+    assert sim.warden is not None
+    before = sim.bonus
+    for _ in range(WARDEN_CHARGES):
+        sim.orbs_list.append(Orb(lane=sim.lane, z=0.0))
+        sim.step(STEP)
+    assert sim.warden is None
+    assert sim.wardens_defeated == 1
+    assert sim.bonus - before >= WARDEN_BONUS
+    assert sim.last_event == "warden_down"
+
+
+def test_warden_hit_costs_a_life() -> None:
+    sim = NeonDashSim()
+    sim.distance = WARDEN_AT_DISTANCE + 1.0
+    sim.step(STEP)
+    assert sim.warden is not None
+    sim.warden.lane = sim.lane
+    sim.warden.z = 0.0
+    sim.invuln = 0.0
+    sim.shields = 0
+    sim.step(STEP)
+    assert sim.lives == 2
+    assert sim.warden is None
+
+
+def test_input_log_records_actions() -> None:
+    sim = NeonDashSim()
+    sim.step(STEP, right=1.0, jump=True)
+    assert len(sim.input_log) == 1
+    first = sim.input_log[0]
+    assert first["right"] == 1.0
+    assert first["pressed"] == ["jump"]
+
+
+def test_replay_export_is_loadable(tmp_path, monkeypatch) -> None:
+    target = tmp_path / "replays" / "demo.json"
+    monkeypatch.setattr(replay, "REPLAY_DIR", target.parent)
+    game = NeonDash(persist=True)
+    game.build_scene()
+    game.sim.lives = 1
+    game.sim.barriers.append(Barrier(lane=game.sim.lane, z=0.0))
+    game.update(STEP, ActionState())
+    assert game.sim.state == "over"
+    saved = replay.REPLAY_DIR / f"run-0-{game.sim.score}.json"
+    assert saved.is_file()
+    actions = load_actions(saved)
+    assert len(actions) == 1
+    assert actions[0].right == 0.0
 
 
 def test_hud_draws_score_and_game_over() -> None:

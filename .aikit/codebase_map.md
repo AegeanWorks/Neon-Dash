@@ -10,7 +10,7 @@
 - **Total Classes**: `6`
 - **Total Top-Level Functions**: `22`
 - **Total Class Methods**: `24`
-- **Total Source Lines**: `834`
+- **Total Source Lines**: `843`
 
 ## 🧭 Map Coverage
 - **Indexed**: python (`9` module(s))
@@ -93,7 +93,7 @@
 ### [`neon_dash/ui.py`](neon_dash/ui.py)
 > *Neon Dash HUD. Presentation only: reads sim state, never mutates it.*
 
-**Size**: `38` lines
+**Size**: `47` lines
 
 **Functions:**
 - `def _centered(canvas, cx, y, text, color, scale)`

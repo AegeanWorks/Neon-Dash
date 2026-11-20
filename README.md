@@ -6,6 +6,8 @@ Neon Dash is a deterministic 3D endless obstacle-dodger on the Keystone engine: 
 
 Keystone owns the window, OpenGL context, renderer, fixed clock, input sampling and screenshots (`projects/keystone`). This package owns the run state, rules and scene, and loads with `--game neon_dash.game:NeonDashGame`.
 
+![Neon Dash gameplay: runner, barriers, an orb and the HUD](evidence/neon-dash-gameplay.png)
+
 ## ⚡ 30-Second Cold-Start Quick Reference
 
 - **Runtime Prerequisites**: Python 3.10+, Keystone pinned stack (numpy 2.5.3, PyOpenGL 3.1.10, glfw 2.11.0, pytest 9.1.1); an OpenGL 3.3-capable GPU for rendered runs (headless sim needs no GPU).
@@ -70,6 +72,9 @@ neon-dash/
 ├── LICENSES/
 │   └── LicenseRef-AGL-1.1.txt
 ├── assets/                   <- generated logo and social-preview candidates
+├── evidence/                 <- headless render proof (PNG + frame report)
+│   ├── neon-dash-gameplay.png
+│   └── neon-dash-gameplay.json
 ├── inventory.py              <- AI-compat control inventory
 ├── demo.py                   <- headless scripted drive (WORLD-DELTA lines)
 ├── play.py                   <- one-click launcher (adds both projects to sys.path)

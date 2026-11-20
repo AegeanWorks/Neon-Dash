@@ -1,0 +1,2245 @@
+{
+  "fx": {
+    "alive": 0,
+    "drawn": 0,
+    "enabled": true
+  },
+  "hash": "fc72d1e02cbf3414860a52168957db13",
+  "image": {
+    "height": 720,
+    "path": "projects/neon-dash/evidence/neon-dash-gameplay.png",
+    "png_sha256": "b7cbffd758e273401845e5f87d81769e26c41fdc23fdc31d6d5984dc2f77ce0d",
+    "rgba_sha256": "2c6ba79ba09fd34a711fd97f8e82884e1467b471c41415dbc37f4be8620948ad",
+    "width": 1280
+  },
+  "scene": {
+    "bloom": {
+      "enabled": true
+    },
+    "camera": {
+      "far": 1000.0,
+      "fov_y": 62.0,
+      "near": 0.1,
+      "pitch": -0.1473,
+      "position": [
+        0.0,
+        3.2,
+        8.5
+      ],
+      "yaw": 0.0
+    },
+    "color": {
+      "enabled": true
+    },
+    "culling": {
+      "enabled": true
+    },
+    "node_count": 41,
+    "nodes": [
+      {
+        "bbox": null,
+        "components": [],
+        "id": "root",
+        "layer": "default",
+        "name": "",
+        "parent": null,
+        "parent_id": null,
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [],
+        "visible": true,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          0.0,
+          311.1,
+          1280.0,
+          720.0
+        ],
+        "components": [],
+        "id": "floor",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.07,
+            0.09,
+            0.14
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 6.0,
+          "specular": 0.05,
+          "texture": null
+        },
+        "name": "floor",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [],
+        "triangles": 2,
+        "visible": true,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          0.0,
+          307.88,
+          627.62,
+          720.0
+        ],
+        "components": [],
+        "id": "lane-line-0",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.1,
+            0.24,
+            0.34
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 8.0,
+          "specular": 0.1,
+          "texture": null
+        },
+        "name": "lane-line-0",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          611.0,
+          356.07
+        ],
+        "tags": [],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          -1.1,
+          0.012,
+          -14.0
+        ]
+      },
+      {
+        "bbox": [
+          652.38,
+          307.88,
+          1280.0,
+          720.0
+        ],
+        "components": [],
+        "id": "lane-line-1",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.1,
+            0.24,
+            0.34
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 8.0,
+          "specular": 0.1,
+          "texture": null
+        },
+        "name": "lane-line-1",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          669.0,
+          356.07
+        ],
+        "tags": [],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          1.1,
+          0.012,
+          -14.0
+        ]
+      },
+      {
+        "bbox": [
+          607.52,
+          422.67,
+          672.48,
+          500.95
+        ],
+        "components": [],
+        "id": "runner",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.18,
+            0.9,
+            0.95
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 96.0,
+          "specular": 0.8,
+          "texture": null
+        },
+        "name": "runner",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          460.13
+        ],
+        "tags": [
+          "player"
+        ],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          0.0,
+          0.45,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          618.35,
+          331.84,
+          661.65,
+          358.11
+        ],
+        "components": [],
+        "id": "barrier-0",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-0",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          344.78
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          0.0,
+          0.45,
+          -13.945
+        ]
+      },
+      {
+        "bbox": [
+          558.83,
+          331.84,
+          603.64,
+          358.11
+        ],
+        "components": [],
+        "id": "barrier-1",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-1",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          581.69,
+          344.78
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          -2.2,
+          0.45,
+          -13.945
+        ]
+      },
+      {
+        "bbox": [
+          588.2,
+          310.35,
+          616.45,
+          326.75
+        ],
+        "components": [],
+        "id": "barrier-2",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-2",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          602.51,
+          318.47
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          -2.2,
+          0.45,
+          -26.635
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-3",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-3",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-4",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-4",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-5",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-5",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-6",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-6",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-7",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-7",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-8",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-8",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-9",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-9",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-10",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-10",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-11",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-11",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-12",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-12",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-13",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-13",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-14",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-14",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-15",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-15",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-16",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-16",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-17",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-17",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-18",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-18",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-19",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-19",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-20",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-20",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-21",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-21",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-22",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-22",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          583.05,
+          452.0,
+          696.95,
+          529.73
+        ],
+        "components": [],
+        "id": "barrier-23",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.22,
+            0.48
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 48.0,
+          "specular": 0.5,
+          "texture": null
+        },
+        "name": "barrier-23",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "obstacle"
+        ],
+        "triangles": 12,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          687.04,
+          322.58,
+          707.42,
+          339.11
+        ],
+        "components": [],
+        "id": "orb-0",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.82,
+            0.25
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 110.0,
+          "specular": 0.9,
+          "texture": null
+        },
+        "name": "orb-0",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          697.24,
+          330.72
+        ],
+        "tags": [
+          "pickup"
+        ],
+        "triangles": 192,
+        "visible": true,
+        "world": [
+          2.2,
+          0.933,
+          -14.445
+        ]
+      },
+      {
+        "bbox": [
+          620.4,
+          465.16,
+          659.6,
+          515.01
+        ],
+        "components": [],
+        "id": "orb-1",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.82,
+            0.25
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 110.0,
+          "specular": 0.9,
+          "texture": null
+        },
+        "name": "orb-1",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "pickup"
+        ],
+        "triangles": 192,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          620.4,
+          465.16,
+          659.6,
+          515.01
+        ],
+        "components": [],
+        "id": "orb-2",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.82,
+            0.25
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 110.0,
+          "specular": 0.9,
+          "texture": null
+        },
+        "name": "orb-2",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "pickup"
+        ],
+        "triangles": 192,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          620.4,
+          465.16,
+          659.6,
+          515.01
+        ],
+        "components": [],
+        "id": "orb-3",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.82,
+            0.25
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 110.0,
+          "specular": 0.9,
+          "texture": null
+        },
+        "name": "orb-3",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "pickup"
+        ],
+        "triangles": 192,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          620.4,
+          465.16,
+          659.6,
+          515.01
+        ],
+        "components": [],
+        "id": "orb-4",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.82,
+            0.25
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 110.0,
+          "specular": 0.9,
+          "texture": null
+        },
+        "name": "orb-4",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "pickup"
+        ],
+        "triangles": 192,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          620.4,
+          465.16,
+          659.6,
+          515.01
+        ],
+        "components": [],
+        "id": "orb-5",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.82,
+            0.25
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 110.0,
+          "specular": 0.9,
+          "texture": null
+        },
+        "name": "orb-5",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "pickup"
+        ],
+        "triangles": 192,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          620.4,
+          465.16,
+          659.6,
+          515.01
+        ],
+        "components": [],
+        "id": "orb-6",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.82,
+            0.25
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 110.0,
+          "specular": 0.9,
+          "texture": null
+        },
+        "name": "orb-6",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "pickup"
+        ],
+        "triangles": 192,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          620.4,
+          465.16,
+          659.6,
+          515.01
+        ],
+        "components": [],
+        "id": "orb-7",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.82,
+            0.25
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 110.0,
+          "specular": 0.9,
+          "texture": null
+        },
+        "name": "orb-7",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "pickup"
+        ],
+        "triangles": 192,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          620.4,
+          465.16,
+          659.6,
+          515.01
+        ],
+        "components": [],
+        "id": "orb-8",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.82,
+            0.25
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 110.0,
+          "specular": 0.9,
+          "texture": null
+        },
+        "name": "orb-8",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "pickup"
+        ],
+        "triangles": 192,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          620.4,
+          465.16,
+          659.6,
+          515.01
+        ],
+        "components": [],
+        "id": "orb-9",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.82,
+            0.25
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 110.0,
+          "specular": 0.9,
+          "texture": null
+        },
+        "name": "orb-9",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "pickup"
+        ],
+        "triangles": 192,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          620.4,
+          465.16,
+          659.6,
+          515.01
+        ],
+        "components": [],
+        "id": "orb-10",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.82,
+            0.25
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 110.0,
+          "specular": 0.9,
+          "texture": null
+        },
+        "name": "orb-10",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "pickup"
+        ],
+        "triangles": 192,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          620.4,
+          465.16,
+          659.6,
+          515.01
+        ],
+        "components": [],
+        "id": "orb-11",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.82,
+            0.25
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 110.0,
+          "specular": 0.9,
+          "texture": null
+        },
+        "name": "orb-11",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "pickup"
+        ],
+        "triangles": 192,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "post": {
+      "enabled": true
+    },
+    "shadows": {
+      "enabled": true,
+      "size": 1024
+    },
+    "sprites": {
+      "enabled": true
+    }
+  },
+  "schema": 11,
+  "stats": {
+    "content_bbox": [
+      0,
+      16,
+      1279,
+      719
+    ],
+    "content_pixels": 530656,
+    "content_ratio": 0.5758,
+    "dominant_colors": [
+      {
+        "pixels": 390898,
+        "rgb": [
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "pixels": 301813,
+        "rgb": [
+          24,
+          24,
+          40
+        ]
+      },
+      {
+        "pixels": 72742,
+        "rgb": [
+          24,
+          40,
+          56
+        ]
+      },
+      {
+        "pixels": 69949,
+        "rgb": [
+          24,
+          40,
+          40
+        ]
+      },
+      {
+        "pixels": 41846,
+        "rgb": [
+          24,
+          24,
+          56
+        ]
+      }
+    ],
+    "grid_luma": [
+      [
+        28.35,
+        14.46,
+        10.93,
+        20.78,
+        18.43,
+        4.05,
+        13.16,
+        23.04
+      ],
+      [
+        4.12,
+        4.17,
+        4.31,
+        4.42,
+        4.42,
+        4.31,
+        12.61,
+        28.88
+      ],
+      [
+        4.54,
+        4.97,
+        5.13,
+        5.17,
+        5.17,
+        5.13,
+        4.97,
+        4.54
+      ],
+      [
+        13.68,
+        15.67,
+        16.55,
+        26.37,
+        21.55,
+        16.97,
+        16.31,
+        14.4
+      ],
+      [
+        25.21,
+        27.34,
+        29.32,
+        41.43,
+        41.78,
+        30.42,
+        29.03,
+        27.31
+      ],
+      [
+        26.23,
+        28.47,
+        30.36,
+        46.02,
+        46.92,
+        31.9,
+        30.78,
+        28.99
+      ],
+      [
+        26.28,
+        28.66,
+        30.6,
+        32.77,
+        33.53,
+        32.53,
+        31.51,
+        29.57
+      ],
+      [
+        34.13,
+        36.09,
+        38.4,
+        37.07,
+        39.21,
+        32.68,
+        31.46,
+        29.33
+      ]
+    ],
+    "mean_luma": 22.29,
+    "mean_rgb": [
+      18.44,
+      22.33,
+      33.3
+    ]
+  },
+  "ui": {
+    "buttons": [],
+    "labels": [
+      {
+        "color": [
+          0.25,
+          0.95,
+          0.95,
+          1.0
+        ],
+        "scale": 3,
+        "text": "SCORE 28",
+        "x": 570,
+        "y": 16
+      },
+      {
+        "color": [
+          0.95,
+          0.95,
+          0.97,
+          1.0
+        ],
+        "scale": 2,
+        "text": "BEST 28  28M  SPEED 9.7",
+        "x": 503,
+        "y": 42
+      },
+      {
+        "color": [
+          0.95,
+          0.95,
+          0.97,
+          1.0
+        ],
+        "scale": 2,
+        "text": "LIVES",
+        "x": 611,
+        "y": 654
+      },
+      {
+        "color": [
+          1.0,
+          0.72,
+          0.25,
+          1.0
+        ],
+        "scale": 2,
+        "text": "KEYSTONE",
+        "x": 24,
+        "y": 20
+      },
+      {
+        "color": [
+          0.92,
+          0.94,
+          0.97,
+          1.0
+        ],
+        "scale": 2,
+        "text": "NEON-DASH",
+        "x": 24,
+        "y": 38
+      },
+      {
+        "color": [
+          0.6,
+          0.66,
+          0.74,
+          1.0
+        ],
+        "scale": 2,
+        "text": "NEON DASH - SCORE 28, 28M, LIVES 3",
+        "x": 24,
+        "y": 56
+      },
+      {
+        "color": [
+          1.0,
+          0.72,
+          0.25,
+          1.0
+        ],
+        "scale": 2,
+        "text": "FPS --",
+        "x": 1090,
+        "y": 20
+      },
+      {
+        "color": [
+          0.92,
+          0.94,
+          0.97,
+          1.0
+        ],
+        "scale": 2,
+        "text": "FRAME 180",
+        "x": 1090,
+        "y": 38
+      },
+      {
+        "color": [
+          0.92,
+          0.94,
+          0.97,
+          1.0
+        ],
+        "scale": 2,
+        "text": "TIME 3.0S",
+        "x": 1090,
+        "y": 56
+      },
+      {
+        "color": [
+          0.6,
+          0.66,
+          0.74,
+          1.0
+        ],
+        "scale": 2,
+        "text": "1280X720",
+        "x": 1090,
+        "y": 74
+      },
+      {
+        "color": [
+          0.6,
+          0.66,
+          0.74,
+          1.0
+        ],
+        "scale": 2,
+        "text": "DRAW 5 TRI 266",
+        "x": 1090,
+        "y": 92
+      },
+      {
+        "color": [
+          0.6,
+          0.66,
+          0.74,
+          1.0
+        ],
+        "scale": 2,
+        "text": "SHADOW 8 PASS",
+        "x": 1090,
+        "y": 110
+      },
+      {
+        "color": [
+          0.6,
+          0.66,
+          0.74,
+          1.0
+        ],
+        "scale": 2,
+        "text": "POST GRADE",
+        "x": 1090,
+        "y": 128
+      },
+      {
+        "color": [
+          0.6,
+          0.66,
+          0.74,
+          1.0
+        ],
+        "scale": 2,
+        "text": "BLOOM GLOW",
+        "x": 1090,
+        "y": 146
+      },
+      {
+        "color": [
+          0.6,
+          0.66,
+          0.74,
+          1.0
+        ],
+        "scale": 2,
+        "text": "WASD MOVE  MOUSE LOOK  E/Q UP/DOWN",
+        "x": 24,
+        "y": 668
+      },
+      {
+        "color": [
+          0.92,
+          0.94,
+          0.97,
+          1.0
+        ],
+        "scale": 2,
+        "text": "P PAUSE  H HIDE UI  F1 CURSOR  ESC QUIT",
+        "x": 24,
+        "y": 686
+      }
+    ],
+    "paused": false,
+    "visible": true
+  }
+}

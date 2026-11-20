@@ -2,9 +2,11 @@
 
 [![Built with AIKit](https://img.shields.io/badge/built%20with-AIKit-6f42c1)](https://github.com/AegeanWorks/AIKit)
 
-Neon Dash is a deterministic 3D endless obstacle-dodger on the Keystone engine: dodge tall walls, jump low barriers, chain orb combos and near misses, climb stages, and keep a high score across sessions.
+Neon Dash is a deterministic 3D endless obstacle-dodger on the Keystone engine: start from a title screen, dodge tall walls, jump low barriers, chain orb combos and near misses, grab shield/slow/magnet power-ups, climb stages, and keep a high score across sessions.
 
-Keystone owns the window, OpenGL context, renderer, fixed clock, input sampling and screenshots (`projects/keystone`). This package owns the run state, rules, feedback and scene, and loads with `--game neon_dash.game:NeonDashGame`.
+Keystone owns the window, OpenGL context, renderer, fixed clock, input sampling and screenshots (`projects/keystone`). This package owns the run state, rules, feedback and scene. It loads with `--game neon_dash.game:NeonDashGameIntro` (with start screen) or `NeonDashGame` (headless, no intro).
+
+![Neon Dash start screen](evidence/neon-dash-start.png)
 
 ![Neon Dash gameplay: combo, near-miss banner, particles and barriers](evidence/neon-dash-gameplay.png)
 
@@ -26,11 +28,12 @@ Keystone owns the window, OpenGL context, renderer, fixed clock, input sampling 
 | Action | Key |
 |---|---|
 | Change lane | `A` / `D` (or the `right` axis) |
-| Jump over a **low** barrier | `Space` |
+| Start the run / jump a **low** barrier | `Space` |
 | Dodge a **tall** wall | change lane — it cannot be jumped |
-| Restart after game over | `R` |
+| Pause / open the menu | `P` (adds **RESTART RUN** and **TOGGLE MUSIC**) |
+| Restart a run | `R` |
 
-Three lanes, three lives. Obstacles scroll toward the runner in two varieties: magenta low barriers you jump and orange tall walls you must dodge. Every row leaves at least one lane open.
+Three lanes, three lives. Obstacles scroll toward the runner in two varieties: magenta low barriers you jump and orange tall walls you must dodge. Every row leaves at least one lane open. The run begins on a start screen and auto-starts headless drives after 2.5 s.
 
 ## Scoring and progression
 
@@ -38,6 +41,7 @@ Three lanes, three lives. Obstacles scroll toward the runner in two varieties: m
 - Orbs in free lanes give `25 × combo` points. Consecutive orbs raise the combo up to ×9; a hit or a 5-second gap resets it.
 - Slipping past a barrier in another lane scores a **near miss** (+10) with an on-screen cue.
 - Every 300 m advances a **stage** (up to 6), announced by a banner and raising speed and wall frequency.
+- Pickups: cyan **shield** absorbs one hit (stacks to 2), blue **slow** cuts world speed to 60% for 6 s, purple **magnet** pulls orbs from any lane for 8 s. Each grants +50.
 - The best score is written atomically to `saves/profile.json` when a run ends, so it survives restarts. The game-over panel shows distance, orbs, best combo and near misses.
 
 ## Run and verify
@@ -57,6 +61,9 @@ python projects/neon-dash/play.py --headless --frames 1 --size 960x540 --ui --ou
 python demo.py --scripted --seed 42
 # reproducible screenshot with a survival bot driving the real game
 python scripts/capture.py --frames 600 --seed 7 --out evidence/neon-dash-gameplay.png --report evidence/neon-dash-gameplay.json
+python scripts/capture.py --intro --frames 1 --out evidence/neon-dash-start.png --report evidence/neon-dash-start.json
+# render the deterministic soundtrack (Keystone audio is data-only, so this is a WAV artifact)
+python scripts/music.py --out evidence/neon-dash-loop.wav --seed 7
 ```
 
 ## How it uses Keystone
@@ -65,11 +72,12 @@ python scripts/capture.py --frames 600 --seed 7 --out evidence/neon-dash-gamepla
 |---|---|
 | GameModule contract | `build_scene` / `update` / `snapshot` / `actions` / `status` in `neon_dash/game.py` |
 | Optional input hook | `bind_input` binds `jump` and `restart` on top of the engine map |
-| Optional HUD hook | `draw_ui` renders score, combo, stage banners, lives and the game-over panel |
-| Deterministic splitmix RNG | `neon_dash/sim.py` draws every spawn from a seeded `RandomStream` |
+| Optional HUD hook | `draw_ui` renders score, combo, effects, stage banners, lives and the game-over panel |
+| Optional pause-menu hook | `ui_actions` adds RESTART RUN and TOGGLE MUSIC to the built-in menu |
+| Deterministic splitmix RNG | `neon_dash/sim.py` draws every spawn and power-up from a seeded `RandomStream` |
 | Particle system | trail, pickup sparkles and hit bursts; the engine renders `game.particles` |
 | Camera shake | hit trauma decays deterministically and offsets the fixed camera |
-| Synth audio / mixer | event cues (pickup, near miss, jump, hit, stage) route through `game.mixer` |
+| Synth audio / mixer | event cues (pickup, near miss, jump, hit, stage) route through `game.mixer`; `neon_dash/music.py` renders a deterministic WAV loop |
 | Atomic JSON writer | `neon_dash/profile.py` persists the best score via `write_json_atomic` |
 | Fixed-step headless sim | `python -m pytest -q` and `--simulate` drive the sim without a window |
 | Replay hashing | `full_state()` exposes RNG and velocities; `snapshot()` is the public score record |
@@ -89,13 +97,17 @@ neon-dash/
 ├── LICENSES/
 │   └── LicenseRef-AGL-1.1.txt
 ├── assets/                   <- generated logo and social-preview candidates
-├── evidence/                 <- headless render proof (PNG + frame report)
+├── evidence/                 <- headless render proof (PNG + frame report + WAV)
+│   ├── neon-dash-start.png
+│   ├── neon-dash-start.json
 │   ├── neon-dash-gameplay.png
 │   ├── neon-dash-gameplay.json
 │   ├── neon-dash-game-over.png
-│   └── neon-dash-game-over.json
+│   ├── neon-dash-game-over.json
+│   └── neon-dash-loop.wav
 ├── scripts/
-│   └── capture.py            <- deterministic bot-driven screenshot capture
+│   ├── capture.py            <- deterministic bot-driven screenshot capture
+│   └── music.py              <- soundtrack WAV renderer (sets Keystone path)
 ├── inventory.py              <- AI-compat control inventory
 ├── demo.py                   <- headless scripted drive (WORLD-DELTA lines)
 ├── play.py                   <- one-click launcher (adds both projects to sys.path)
@@ -103,10 +115,11 @@ neon-dash/
 ├── start-neon-dash.sh        <- macOS/Linux launcher
 ├── neon_dash/                <- the game plug-in
 │   ├── __init__.py           <- package exports
-│   ├── sim.py                <- deterministic rules, obstacle types, combo and stages
-│   ├── game.py               <- GameModule adapter: scene, input, particles, audio, shake
+│   ├── sim.py                <- rules, obstacles, power-ups, combo, stages, intro
+│   ├── game.py               <- GameModule adapter: scene, input, particles, audio, shake, menu
 │   ├── ui.py                 <- presentation-only HUD drawing
-│   └── profile.py            <- atomic best-score persistence
+│   ├── profile.py            <- atomic best-score persistence
+│   └── music.py              <- deterministic soundtrack generation and WAV export
 ├── tests/                    <- regression shield
 │   ├── conftest.py           <- Keystone import path and isolated profile writes
 │   └── test_neon_dash.py     <- rules, feedback, persistence, determinism, HUD

@@ -40,11 +40,21 @@ def draw_neon_dash(canvas: object, state: object, sim: object, game: object | No
         canvas.rect(center - 60, 88, 120, 4, dim)
         canvas.rect(center - 60, 88, bar_width, 4, gold)
 
+    if sim.goal_distance is not None:
+        progress = min(1.0, max(0.0, sim.distance / sim.goal_distance))
+        bar_w = 260
+        canvas.rect(center - bar_w // 2, 96, bar_w, 5, dim)
+        canvas.rect(center - bar_w // 2, 96, int(bar_w * progress), 5, accent)
+        _centered(
+            canvas, center, 103,
+            f"ESCAPE {int(sim.distance)}/{int(sim.goal_distance)}m", white, 1,
+        )
+
     if sim.banner and sim.banner_t < 2.0 and sim.state == "running":
         alpha = max(0.0, min(1.0, (2.0 - sim.banner_t) / 0.6))
-        _centered(canvas, center, 118, sim.banner, (1.0, 0.82, 0.25, alpha), 3)
+        _centered(canvas, center, 130, sim.banner, (1.0, 0.82, 0.25, alpha), 3)
     if sim.state == "running" and sim.invuln > 0.0:
-        _centered(canvas, center, 148, "INVULNERABLE", danger, 2)
+        _centered(canvas, center, 158, "INVULNERABLE", danger, 2)
 
     effects: list[str] = []
     if sim.shields:
@@ -53,6 +63,8 @@ def draw_neon_dash(canvas: object, state: object, sim: object, game: object | No
         effects.append(f"SLOW {sim.slow_timer:.1f}s")
     if sim.magnet_timer > 0.0:
         effects.append(f"MAGNET {sim.magnet_timer:.1f}s")
+    if any(hunter.z > -14.0 for hunter in sim.hunters):
+        effects.append("HUNTER")
     if effects:
         _centered(canvas, center, height - 100, "  ".join(effects), (0.35, 0.95, 0.90, 1.0), 2)
 
@@ -70,6 +82,19 @@ def draw_neon_dash(canvas: object, state: object, sim: object, game: object | No
         _centered(canvas, center, height // 2 + 18, "A / D  change lane", hint, 2)
         _centered(canvas, center, height // 2 + 42, "SPACE  jump low barriers", hint, 2)
         _centered(canvas, center, height // 2 + 66, "R  restart   P  pause", hint, 2)
+
+    if sim.state == "won":
+        canvas.rect(center - 220, height // 2 - 100, 440, 200, panel)
+        _centered(canvas, center, height // 2 - 76, "ESCAPED!", accent, 4)
+        _centered(canvas, center, height // 2 - 32, f"SCORE {sim.score}", gold, 3)
+        _centered(
+            canvas, center, height // 2 + 6,
+            f"{int(sim.distance)}m  ORBS {sim.orbs}  COMBO x{sim.best_combo}  NEAR {sim.near_misses}",
+            white, 2,
+        )
+        if game is not None and game.new_best:
+            _centered(canvas, center, height // 2 + 38, "NEW BEST!", gold, 2)
+        _centered(canvas, center, height // 2 + 68, "PRESS R FOR ANOTHER RUN", hint, 2)
 
     if sim.state == "over":
         canvas.rect(center - 200, height // 2 - 96, 400, 192, panel)

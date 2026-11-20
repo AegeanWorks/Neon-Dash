@@ -21,7 +21,7 @@ def _target(path: Path | str | None) -> Path:
 
 
 def _blank() -> dict[str, int]:
-    return {"schema": SCHEMA, "best": 0, "runs": 0}
+    return {"schema": SCHEMA, "best": 0, "runs": 0, "wins": 0}
 
 
 def _non_negative_int(value: object) -> int:
@@ -42,6 +42,7 @@ def load_profile(path: Path | str | None = None) -> dict[str, int]:
         "schema": SCHEMA,
         "best": _non_negative_int(payload.get("best")),
         "runs": _non_negative_int(payload.get("runs")),
+        "wins": _non_negative_int(payload.get("wins")),
     }
 
 
@@ -51,6 +52,7 @@ def save_profile(profile: dict[str, int], path: Path | str | None = None) -> boo
         "schema": SCHEMA,
         "best": _non_negative_int(profile.get("best")),
         "runs": _non_negative_int(profile.get("runs")),
+        "wins": _non_negative_int(profile.get("wins")),
     }
     try:
         write_json_atomic(_target(path), payload, backup=False)

@@ -15,3 +15,5 @@ if __name__ == "__main__":
     print('handler|restart|neon_dash.sim:NeonDashSim.reset')
     print('handler|start|neon_dash.sim:NeonDashSim.start')
     print('handler|powerup|neon_dash.sim:NeonDashSim._resolve_collisions')
+    print('handler|hunter|neon_dash.sim:NeonDashSim._update_hunters')
+    print('handler|goal|neon_dash.game:NeonDash._menu_goal')

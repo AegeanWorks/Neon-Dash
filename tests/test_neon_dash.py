@@ -8,7 +8,9 @@ from keystone.testing import assert_deterministic
 from neon_dash import profile
 from neon_dash.game import NeonDash, NeonDashGame, NeonDashGameIntro
 from neon_dash.sim import (
+    GOAL_DISTANCE,
     HIGH_TOP,
+    HUNTER_SPAWN_DISTANCE,
     INTRO_TIMEOUT,
     LANES,
     LOW_TOP,
@@ -22,6 +24,7 @@ from neon_dash.sim import (
     RUNNER_Y,
     STAGE_DISTANCE,
     Barrier,
+    Hunter,
     NeonDashSim,
     Orb,
     PowerUp,
@@ -205,10 +208,11 @@ def test_pickup_event_spawns_particles_and_sound() -> None:
 def test_profile_roundtrip_and_corrupt_fallback(tmp_path) -> None:
     target = tmp_path / "profile.json"
     assert profile.load_profile(target)["best"] == 0
-    assert profile.save_profile({"schema": 1, "best": 777, "runs": 3}, target)
+    assert profile.save_profile({"schema": 1, "best": 777, "runs": 3, "wins": 2}, target)
     loaded = profile.load_profile(target)
     assert loaded["best"] == 777
     assert loaded["runs"] == 3
+    assert loaded["wins"] == 2
     target.write_text("not json", encoding="utf-8")
     assert profile.load_profile(target)["best"] == 0
 
@@ -339,12 +343,87 @@ def test_intro_factory_and_pause_menu() -> None:
     game = NeonDashGameIntro()
     assert game.sim.state == "ready"
     items = game.ui_actions()
-    assert len(items) == 2
+    assert len(items) == 3
     assert all(len(item) == 3 and callable(item[2]) for item in items)
     game._menu_music()
     assert game.music_enabled is False
     game._menu_restart()
     assert game.sim.state == "ready"
+
+
+def test_hunter_spawns_at_distance_milestone() -> None:
+    sim = NeonDashSim()
+    sim.distance = HUNTER_SPAWN_DISTANCE - 0.05
+    sim.step(STEP)
+    assert len(sim.hunters) == 1
+    assert sim.last_event == "hunter"
+
+
+def test_hunter_jukes_toward_runner() -> None:
+    sim = NeonDashSim()
+    sim.hunters.append(Hunter(lane=0, z=-20.0, retarget=0.01))
+    sim.step(STEP)
+    assert sim.hunters[0].lane == 1
+
+
+def test_hunter_costs_a_life_when_not_dodged() -> None:
+    sim = NeonDashSim()
+    sim.hunters.append(Hunter(lane=sim.lane, z=0.0))
+    sim.step(STEP)
+    assert sim.lives == 2
+    assert sim.hits == 1
+
+
+def test_hunter_near_miss_when_dodged() -> None:
+    sim = NeonDashSim()
+    sim.hunters.append(Hunter(lane=(sim.lane + 1) % 3, z=-0.05))
+    sim.step(STEP)
+    assert sim.near_misses == 1
+
+
+def test_shield_blocks_a_hunter() -> None:
+    sim = NeonDashSim()
+    sim.shields = 1
+    sim.hunters.append(Hunter(lane=sim.lane, z=0.0))
+    sim.step(STEP)
+    assert sim.lives == 3
+    assert sim.shields == 0
+
+
+def test_victory_at_goal() -> None:
+    sim = NeonDashSim()
+    sim.distance = GOAL_DISTANCE - 0.05
+    sim.step(STEP)
+    assert sim.state == "won"
+    assert sim.last_event == "victory"
+
+
+def test_endless_mode_disables_goal() -> None:
+    sim = NeonDashSim(goal_distance=None)
+    sim.distance = GOAL_DISTANCE + 1.0
+    sim.step(STEP)
+    assert sim.state == "running"
+
+
+def test_menu_goal_toggle() -> None:
+    game = NeonDash(persist=False)
+    assert game.sim.goal_distance == GOAL_DISTANCE
+    game._menu_goal()
+    assert game.sim.goal_distance is None
+    game._menu_goal()
+    assert game.sim.goal_distance == GOAL_DISTANCE
+
+
+def test_victory_persists_a_win(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(profile, "SAVE_PATH", tmp_path / "win.json")
+    game = NeonDash(persist=True)
+    game.build_scene()
+    game.sim.distance = GOAL_DISTANCE - 0.05
+    game.update(STEP, ActionState())
+    assert game.sim.state == "won"
+    stored = profile.load_profile()
+    assert stored["wins"] == 1
+    assert stored["runs"] == 1
 
 
 def test_hud_draws_score_and_game_over() -> None:
@@ -353,6 +432,7 @@ def test_hud_draws_score_and_game_over() -> None:
     game.draw_ui(canvas, _State())
     assert any("SCORE" in text for _, _, text in canvas.texts)
     assert any("STAGE" in text for _, _, text in canvas.texts)
+    assert any("ESCAPE" in text for _, _, text in canvas.texts)
 
     ready = NeonDashGameIntro()
     ready_canvas = _Canvas()

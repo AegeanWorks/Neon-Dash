@@ -23,6 +23,7 @@ from keystone.scene import DirectionalLight, Node, PointLight, Scene, Transform
 from . import profile
 from .music import build_track
 from .sim import (
+    GOAL_DISTANCE,
     HIGH_TOP,
     LANES,
     LOW_TOP,
@@ -38,6 +39,7 @@ from .ui import draw_neon_dash
 BARRIER_POOL = 24
 ORB_POOL = 12
 POWERUP_POOL = 6
+HUNTER_POOL = 2
 
 
 class NeonDash:
@@ -45,18 +47,24 @@ class NeonDash:
 
     name = "neon-dash"
 
-    def __init__(self, seed: int = 0, persist: bool = True, intro: bool = False) -> None:
+    def __init__(
+        self,
+        seed: int = 0,
+        persist: bool = True,
+        intro: bool = False,
+        goal_distance: float | None = GOAL_DISTANCE,
+    ) -> None:
         self._persist = persist
         self.music_enabled = True
         self._music_track = None
         self.profile = (
             profile.load_profile()
             if persist
-            else {"schema": profile.SCHEMA, "best": 0, "runs": 0}
+            else {"schema": profile.SCHEMA, "best": 0, "runs": 0, "wins": 0}
         )
         self.new_best = False
         self._saved_run = False
-        self.sim = NeonDashSim(seed, intro=intro)
+        self.sim = NeonDashSim(seed, intro=intro, goal_distance=goal_distance)
         self.sim.best = self.profile["best"]
 
         self.particles = ParticleSystem()
@@ -81,6 +89,7 @@ class NeonDash:
         self.barrier_nodes: list[Node] = []
         self.orb_nodes: list[Node] = []
         self.powerup_nodes: list[Node] = []
+        self.hunter_nodes: list[Node] = []
 
     # -- GameModule contract -------------------------------------------------
     def build_scene(self) -> Scene:
@@ -99,6 +108,7 @@ class NeonDash:
         assets.register("material.shield", Material(color=Vec3(0.20, 0.95, 0.85), specular=0.9, shininess=110.0))
         assets.register("material.slow", Material(color=Vec3(0.35, 0.60, 1.0), specular=0.9, shininess=110.0))
         assets.register("material.magnet", Material(color=Vec3(0.75, 0.40, 1.0), specular=0.9, shininess=110.0))
+        assets.register("material.hunter", Material(color=Vec3(1.0, 0.16, 0.12), specular=0.9, shininess=110.0))
         assets.register("material.line", Material(color=Vec3(0.10, 0.24, 0.34), specular=0.1, shininess=8.0))
 
         scene.background = Vec3(0.020, 0.025, 0.050)
@@ -192,6 +202,20 @@ class NeonDash:
             scene.add(node)
             self.powerup_nodes.append(node)
 
+        self.hunter_nodes = []
+        for index in range(HUNTER_POOL):
+            node = Node(
+                f"hunter-{index}",
+                id=f"hunter-{index}",
+                tags={"hunter"},
+                visible=False,
+                transform=Transform(scale=Vec3(1.7, 1.7, 1.7)),
+                mesh=assets.require("mesh.orb").payload,
+                material=assets.require("material.hunter").payload,
+            )
+            scene.add(node)
+            self.hunter_nodes.append(node)
+
         self.particles.add(Emitter(name="trail", rate=0.0, lifetime=0.35, speed=1.2,
                                    spread=0.5, direction=Vec3(0.0, 0.0, 1.0),
                                    gravity=Vec3(), size=0.45, seed=11))
@@ -241,6 +265,8 @@ class NeonDash:
     def status(self) -> str:
         """Short engine status line; the rich scoreboard is the game HUD."""
         sim = self.sim
+        if sim.state == "won":
+            return f"neon dash - escaped {sim.score} pts"
         if sim.state == "over":
             return f"neon dash - over {sim.score} pts"
         return f"neon dash - {sim.score} pts"
@@ -255,6 +281,7 @@ class NeonDash:
         return (
             ("RESTART RUN", "dash_restart", self._menu_restart),
             ("TOGGLE MUSIC", "dash_music", self._menu_music),
+            ("TOGGLE GOAL", "dash_goal", self._menu_goal),
         )
 
     def _menu_restart(self) -> None:
@@ -268,6 +295,12 @@ class NeonDash:
 
     def _menu_music(self) -> None:
         self.music_enabled = not self.music_enabled
+
+    def _menu_goal(self) -> None:
+        """Switch between the 1200 m escape goal and unlimited endless runs."""
+        self.sim.goal_distance = (
+            None if self.sim.goal_distance is not None else GOAL_DISTANCE
+        )
 
     def music_track(self) -> object:
         """Lazily build the deterministic soundtrack (cached per game)."""
@@ -304,8 +337,14 @@ class NeonDash:
             self.particles.burst("hit_fx", 22, Vec3(self.sim.x, 0.9, 0.0))
             self.shake.add(0.45)
             self.mixer.play(self.clips["hit"], gain=0.5)
+        elif event == "hunter":
+            self.mixer.play(self.clips["hit"], gain=0.4, pitch=1.6)
         elif event == "start":
             self.mixer.play(self.clips["stage"], gain=0.5, pitch=1.6)
+        elif event == "victory":
+            self.particles.burst("pickup_fx", 64, Vec3(self.sim.x, 1.2, -0.5))
+            self.mixer.play(self.clips["stage"], gain=0.8)
+            self._persist_victory()
         elif event == "game_over":
             self._persist_run()
         elif event == "restart":
@@ -327,6 +366,12 @@ class NeonDash:
             self.sim.best = self.sim.score
             self.new_best = True
             profile.save_profile(self.profile)
+
+    def _persist_victory(self) -> None:
+        if not self._persist:
+            return
+        self.profile["wins"] += 1
+        self._persist_run()
 
     # -- Presentation --------------------------------------------------------
     def _sync_scene(self) -> None:
@@ -375,6 +420,20 @@ class NeonDash:
                         LANES[powerup.lane],
                         1.0 + math.sin(sim.time * 4.0 + index) * 0.12,
                         powerup.z,
+                    ),
+                    rotation=spin,
+                )
+        for index, node in enumerate(self.hunter_nodes):
+            hunter = sim.hunters[index] if index < len(sim.hunters) else None
+            node.visible = hunter is not None
+            if hunter is not None:
+                spin = Quat.from_axis_angle(Vec3(0.0, 0.0, 1.0), sim.time * 4.0 + index)
+                node.transform = replace(
+                    node.transform,
+                    position=Vec3(
+                        LANES[hunter.lane],
+                        1.4 + math.sin(sim.time * 5.0 + index) * 0.14,
+                        hunter.z,
                     ),
                     rotation=spin,
                 )

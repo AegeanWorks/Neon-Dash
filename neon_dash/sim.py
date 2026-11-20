@@ -48,6 +48,11 @@ STAGE_DISTANCE = 300.0
 MAX_STAGE = 6
 MAX_DT = 0.05
 INTRO_TIMEOUT = 2.5
+GOAL_DISTANCE = 1200.0
+HUNTER_SPAWN_DISTANCE = 400.0
+HUNTER_SPEED_FACTOR = 0.55
+HUNTER_RETARGET = 1.0
+MAX_HUNTERS = 2
 
 OBSTACLE_LOW = "low"
 OBSTACLE_HIGH = "high"
@@ -91,12 +96,28 @@ class PowerUp:
     kind: str
 
 
+@dataclass
+class Hunter:
+    """A pursuing drone that juke-shifts lanes and must be dodged."""
+
+    lane: int
+    z: float
+    retarget: float = HUNTER_RETARGET
+    passed: bool = False
+
+
 class NeonDashSim:
     """Advance runner, obstacles and pickups by fixed steps (no I/O)."""
 
-    def __init__(self, seed: int = 0, intro: bool = False) -> None:
+    def __init__(
+        self,
+        seed: int = 0,
+        intro: bool = False,
+        goal_distance: float | None = GOAL_DISTANCE,
+    ) -> None:
         self.seed = seed
         self.intro = intro
+        self.goal_distance = goal_distance
         self.rng = RandomStream(seed)
         self.event_id = 0
         self.reset()
@@ -138,6 +159,8 @@ class NeonDashSim:
         self.barriers: list[Barrier] = []
         self.orbs_list: list[Orb] = []
         self.powerups: list[PowerUp] = []
+        self.hunters: list[Hunter] = []
+        self.next_hunter_at = HUNTER_SPAWN_DISTANCE
 
     def start(self) -> None:
         """Leave the ready state (jump key or intro timeout)."""
@@ -176,6 +199,14 @@ class NeonDashSim:
         self.speed = min(MAX_SPEED, self.speed + (SPEED_RAMP + (self.stage - 1) * 0.04) * dt)
         self.distance += self.speed * factor * dt
         self._update_stage()
+        self._update_hunters(dt, self.speed * factor * dt)
+        if (
+            self.goal_distance is not None
+            and self.distance >= self.goal_distance
+            and self.state == "running"
+        ):
+            self.state = "won"
+            self._emit("victory", "ESCAPED!")
         if self.combo > 0:
             self.combo_timer -= dt
             if self.combo_timer <= 0.0:
@@ -207,6 +238,24 @@ class NeonDashSim:
         self.barriers = [b for b in self.barriers if b.z < DESPAWN_Z]
         self.orbs_list = [o for o in self.orbs_list if o.z < DESPAWN_Z]
         self.powerups = [p for p in self.powerups if p.z < DESPAWN_Z]
+        self.hunters = [h for h in self.hunters if h.z < DESPAWN_Z]
+
+    def _update_hunters(self, dt: float, travel: float) -> None:
+        """Spawn pursuers at distance milestones and juke them toward the runner."""
+        if self.distance >= self.next_hunter_at and len(self.hunters) < MAX_HUNTERS:
+            lane = self.rng.randint(0, LANE_COUNT - 1)
+            self.hunters.append(Hunter(lane=lane, z=-34.0))
+            self.next_hunter_at += HUNTER_SPAWN_DISTANCE
+            self._emit("hunter", "HUNTER INBOUND")
+        for hunter in self.hunters:
+            hunter.z += travel * HUNTER_SPEED_FACTOR
+            hunter.retarget -= dt
+            if hunter.retarget <= 0.0:
+                hunter.retarget = HUNTER_RETARGET
+                if hunter.lane < self.lane:
+                    hunter.lane += 1
+                elif hunter.lane > self.lane:
+                    hunter.lane -= 1
 
     def _update_stage(self) -> None:
         stage = min(MAX_STAGE, 1 + int(self.distance // STAGE_DISTANCE))
@@ -276,6 +325,13 @@ class NeonDashSim:
                     self.near_misses += 1
                     self.bonus += NEAR_MISS_BONUS
                     self._emit("near_miss", "NEAR MISS")
+        for hunter in self.hunters:
+            if not hunter.passed and hunter.z >= 0.0:
+                hunter.passed = True
+                if hunter.lane != self.lane and self.state == "running":
+                    self.near_misses += 1
+                    self.bonus += NEAR_MISS_BONUS
+                    self._emit("near_miss", "NEAR MISS")
         if self.invuln <= 0.0:
             for barrier in self.barriers:
                 if barrier.lane != self.lane or abs(barrier.z) >= HIT_Z:
@@ -296,6 +352,23 @@ class NeonDashSim:
                 self.invuln = INVULN_TIME
                 self._emit("hit")
                 break
+            else:
+                for hunter in self.hunters:
+                    if hunter.lane != self.lane or abs(hunter.z) >= HIT_Z:
+                        continue
+                    hunter.z = DESPAWN_Z
+                    if self.shields > 0:
+                        self.shields -= 1
+                        self.invuln = INVULN_TIME
+                        self._emit("shield_break", "SHIELD BROKEN")
+                        break
+                    self.lives -= 1
+                    self.hits += 1
+                    self.combo = 0
+                    self.combo_timer = 0.0
+                    self.invuln = INVULN_TIME
+                    self._emit("hit")
+                    break
         for orb in self.orbs_list:
             magnetised = self.magnet_timer > 0.0 and abs(orb.z) < MAGNET_Z
             if (orb.lane == self.lane and abs(orb.z) < HIT_Z) or magnetised:
@@ -363,10 +436,12 @@ class NeonDashSim:
             "slow": round(self.slow_timer, 3),
             "magnet": round(self.magnet_timer, 3),
             "bonus": self.bonus,
+            "goal": self.goal_distance,
             "banner": self.banner,
             "barriers": [[b.lane, round(b.z, 3), b.kind] for b in self.barriers],
             "orbs_list": [[o.lane, round(o.z, 3)] for o in self.orbs_list],
             "powerups": [[p.lane, round(p.z, 3), p.kind] for p in self.powerups],
+            "hunters": [[h.lane, round(h.z, 3)] for h in self.hunters],
         }
 
     def full_state(self) -> dict[str, object]:
@@ -384,9 +459,14 @@ class NeonDashSim:
             "slow_timer": round(self.slow_timer, 6),
             "magnet_timer": round(self.magnet_timer, 6),
             "event_id": self.event_id,
+            "next_hunter_at": self.next_hunter_at,
             "barriers": [
                 [b.lane, round(b.z, 6), b.kind, b.passed] for b in self.barriers
             ],
             "orbs_list": [[o.lane, round(o.z, 6)] for o in self.orbs_list],
             "powerups": [[p.lane, round(p.z, 6), p.kind] for p in self.powerups],
+            "hunters": [
+                [h.lane, round(h.z, 6), round(h.retarget, 6), h.passed]
+                for h in self.hunters
+            ],
         }

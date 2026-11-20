@@ -7,10 +7,10 @@
 
 ## 📊 Codebase Metrics
 - **Total Python Modules**: `13`
-- **Total Classes**: `7`
-- **Total Top-Level Functions**: `52`
-- **Total Class Methods**: `33`
-- **Total Source Lines**: `1643`
+- **Total Classes**: `8`
+- **Total Top-Level Functions**: `61`
+- **Total Class Methods**: `36`
+- **Total Source Lines**: `1899`
 
 ## 🧭 Map Coverage
 - **Indexed**: python (`13` module(s))
@@ -33,7 +33,7 @@
 ### [`inventory.py`](inventory.py)
 > *Project-owned UI inventory: one `kind|name|locator` line per control.*
 
-**Size**: `17` lines
+**Size**: `19` lines
 
 ---
 
@@ -47,11 +47,11 @@
 ### [`neon_dash/game.py`](neon_dash/game.py)
 > *Neon Dash as a Keystone GameModule plug-in.*
 
-**Size**: `398` lines
+**Size**: `457` lines
 
 **Classes:**
 - `class NeonDash` - *GameModule adapter: translate input, drive the sim, mirror it to a scene.*
-  - Method `.__init__(seed, persist, intro)`
+  - Method `.__init__(seed, persist, intro, goal_distance)`
   - Method `.build_scene()` - *Build a fresh scene, node pools and feedback systems (called once).*
   - Method `.update(dt, actions)` - *Sample input, advance the sim, react to events, then mirror to scene.*
   - Method `.snapshot()`
@@ -62,10 +62,12 @@
   - Method `.ui_actions()` - *Add two game entries to Keystone's pause menu.*
   - Method `._menu_restart()`
   - Method `._menu_music()`
+  - Method `._menu_goal()` - *Switch between the 1200 m escape goal and unlimited endless runs.*
   - Method `.music_track()` - *Lazily build the deterministic soundtrack (cached per game).*
   - Method `.draw_ui(canvas, state)`
   - Method `._react_events()`
   - Method `._persist_run()`
+  - Method `._persist_victory()`
   - Method `._sync_scene()`
 
 **Functions:**
@@ -89,7 +91,7 @@
 ### [`neon_dash/profile.py`](neon_dash/profile.py)
 > *Cross-session best score, written atomically after a run ends.*
 
-**Size**: `59` lines
+**Size**: `61` lines
 
 **Functions:**
 - `def _target(path)`
@@ -103,17 +105,19 @@
 ### [`neon_dash/sim.py`](neon_dash/sim.py)
 > *Neon Dash deterministic simulation core.*
 
-**Size**: `392` lines
+**Size**: `472` lines
 
 **Classes:**
 - `class Barrier` - *One block occupying a single lane: jump the low kind, dodge the tall kind.*
 - `class Orb` - *One collectible hovering in a single lane.*
 - `class PowerUp` - *One timed ability pickup: shield, slow-motion or magnet.*
+- `class Hunter` - *A pursuing drone that juke-shifts lanes and must be dodged.*
 - `class NeonDashSim` - *Advance runner, obstacles and pickups by fixed steps (no I/O).*
-  - Method `.__init__(seed, intro)`
+  - Method `.__init__(seed, intro, goal_distance)`
   - Method `.reset()` - *Start a fresh run; the RNG stream continues for the next sequence.*
   - Method `.start()` - *Leave the ready state (jump key or intro timeout).*
   - Method `.step(dt, right, jump, restart)` - *Advance one fixed tick from sampled input flags.*
+  - Method `._update_hunters(dt, travel)` - *Spawn pursuers at distance milestones and juke them toward the runner.*
   - Method `._update_stage()`
   - Method `._steer(right)` - *Change lane on an axis edge, then glide toward the target lane.*
   - Method `._glide(dt)` - *Glide the runner toward the current lane centre.*
@@ -130,7 +134,7 @@
 ### [`neon_dash/ui.py`](neon_dash/ui.py)
 > *Neon Dash HUD. Presentation only: reads sim state, never mutates it.*
 
-**Size**: `87` lines
+**Size**: `112` lines
 
 **Functions:**
 - `def _centered(canvas, cx, y, text, color, scale)`
@@ -154,7 +158,7 @@
 ### [`scripts/capture.py`](scripts/capture.py)
 > *Capture a scripted gameplay frame headlessly (no GUI interaction needed).*
 
-**Size**: `73` lines
+**Size**: `81` lines
 
 **Functions:**
 - `def choose_actions(sim)` - *Dodge occupied lanes, prefer orbs, and jump low barriers in this lane.*
@@ -185,7 +189,7 @@
 ### [`tests/test_neon_dash.py`](tests/test_neon_dash.py)
 > *Neon Dash regression shield: contract, rules, feedback, persistence and HUD.*
 
-**Size**: `367` lines
+**Size**: `447` lines
 
 **Classes:**
 - `class _Canvas` - *Minimal canvas double that records draw calls.*
@@ -225,6 +229,15 @@
 - `def test_intro_waits_then_auto_starts()`
 - `def test_intro_starts_on_jump()`
 - `def test_intro_factory_and_pause_menu()`
+- `def test_hunter_spawns_at_distance_milestone()`
+- `def test_hunter_jukes_toward_runner()`
+- `def test_hunter_costs_a_life_when_not_dodged()`
+- `def test_hunter_near_miss_when_dodged()`
+- `def test_shield_blocks_a_hunter()`
+- `def test_victory_at_goal()`
+- `def test_endless_mode_disables_goal()`
+- `def test_menu_goal_toggle()`
+- `def test_victory_persists_a_win(tmp_path, monkeypatch)`
 - `def test_hud_draws_score_and_game_over()`
 
 ---

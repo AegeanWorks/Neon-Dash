@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from keystone.ui.font import text_width
 
-from .sim import BASE_LIVES, COMBO_WINDOW
+from .sim import BASE_LIVES, COMBO_WINDOW, ZONE_COUNT
 
 
 def _centered(canvas: object, cx: int, y: int, text: str, color: object, scale: int = 2) -> None:
@@ -40,15 +40,17 @@ def draw_neon_dash(canvas: object, state: object, sim: object, game: object | No
         canvas.rect(center - 60, 88, 120, 4, dim)
         canvas.rect(center - 60, 88, bar_width, 4, gold)
 
-    if sim.goal_distance is not None:
-        progress = min(1.0, max(0.0, sim.distance / sim.goal_distance))
-        bar_w = 260
-        canvas.rect(center - bar_w // 2, 96, bar_w, 5, dim)
+    target = sim.next_target()
+    bar_w = 260
+    canvas.rect(center - bar_w // 2, 96, bar_w, 5, dim)
+    if target is not None:
+        progress = min(1.0, max(0.0, sim.distance / target))
         canvas.rect(center - bar_w // 2, 96, int(bar_w * progress), 5, accent)
-        _centered(
-            canvas, center, 103,
-            f"ESCAPE {int(sim.distance)}/{int(sim.goal_distance)}m", white, 1,
-        )
+        label = f"ZONE {sim.zone}/{ZONE_COUNT}  {int(sim.distance)}/{int(target)}m"
+    else:
+        canvas.rect(center - bar_w // 2, 96, bar_w, 5, accent)
+        label = f"ENDLESS  ZONE {sim.zone}"
+    _centered(canvas, center, 103, label, white, 1)
 
     if sim.banner and sim.banner_t < 2.0 and sim.state == "running":
         alpha = max(0.0, min(1.0, (2.0 - sim.banner_t) / 0.6))
@@ -89,7 +91,8 @@ def draw_neon_dash(canvas: object, state: object, sim: object, game: object | No
         _centered(canvas, center, height // 2 - 32, f"SCORE {sim.score}", gold, 3)
         _centered(
             canvas, center, height // 2 + 6,
-            f"{int(sim.distance)}m  ORBS {sim.orbs}  COMBO x{sim.best_combo}  NEAR {sim.near_misses}",
+            f"ZONE {sim.zone}/{ZONE_COUNT}  {int(sim.distance)}m  ORBS {sim.orbs}  "
+            f"COMBO x{sim.best_combo}  NEAR {sim.near_misses}",
             white, 2,
         )
         if game is not None and game.new_best:
@@ -106,7 +109,8 @@ def draw_neon_dash(canvas: object, state: object, sim: object, game: object | No
         _centered(canvas, center, height // 2 - 8, f"SCORE {sim.score}", accent, 3)
         _centered(
             canvas, center, height // 2 + 26,
-            f"{int(sim.distance)}m  ORBS {sim.orbs}  COMBO x{sim.best_combo}  NEAR {sim.near_misses}",
+            f"ZONE {sim.zone}/{ZONE_COUNT}  {int(sim.distance)}m  ORBS {sim.orbs}  "
+            f"COMBO x{sim.best_combo}  NEAR {sim.near_misses}",
             white, 2,
         )
         _centered(canvas, center, height // 2 + 62, "PRESS R TO RESTART", accent, 2)

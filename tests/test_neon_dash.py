@@ -23,6 +23,9 @@ from neon_dash.sim import (
     RUNNER_HALF,
     RUNNER_Y,
     STAGE_DISTANCE,
+    ZONE_BONUS,
+    ZONE_COUNT,
+    ZONE_MARKS,
     Barrier,
     Hunter,
     NeonDashSim,
@@ -165,6 +168,7 @@ def test_hit_resets_combo() -> None:
 
 def test_stage_advances_with_distance() -> None:
     sim = NeonDashSim()
+    sim.next_hunter_at = float("inf")
     sim.distance = STAGE_DISTANCE + 1.0
     sim.step(STEP)
     assert sim.stage == 2
@@ -208,11 +212,14 @@ def test_pickup_event_spawns_particles_and_sound() -> None:
 def test_profile_roundtrip_and_corrupt_fallback(tmp_path) -> None:
     target = tmp_path / "profile.json"
     assert profile.load_profile(target)["best"] == 0
-    assert profile.save_profile({"schema": 1, "best": 777, "runs": 3, "wins": 2}, target)
+    assert profile.save_profile(
+        {"schema": 1, "best": 777, "runs": 3, "wins": 2, "best_zone": 3}, target
+    )
     loaded = profile.load_profile(target)
     assert loaded["best"] == 777
     assert loaded["runs"] == 3
     assert loaded["wins"] == 2
+    assert loaded["best_zone"] == 3
     target.write_text("not json", encoding="utf-8")
     assert profile.load_profile(target)["best"] == 0
 
@@ -426,13 +433,64 @@ def test_victory_persists_a_win(tmp_path, monkeypatch) -> None:
     assert stored["runs"] == 1
 
 
+def test_zone_checkpoint_rewards_a_shield() -> None:
+    sim = NeonDashSim()
+    sim.next_hunter_at = float("inf")
+    sim.distance = ZONE_MARKS[0] - 0.05
+    before = sim.bonus
+    sim.step(STEP)
+    assert sim.zone == 2
+    assert sim.zones_cleared == 1
+    assert sim.bonus - before >= ZONE_BONUS
+    assert sim.shields == 1
+    assert sim.last_event == "zone_clear"
+
+
+def test_zone_marks_are_processed_in_order() -> None:
+    sim = NeonDashSim()
+    sim.distance = ZONE_MARKS[1] - 0.05
+    sim.step(STEP)
+    assert sim.zone == ZONE_COUNT
+    assert sim.zones_cleared == len(ZONE_MARKS)
+
+
+def test_next_target_tracks_checkpoints() -> None:
+    sim = NeonDashSim()
+    assert sim.next_target() == ZONE_MARKS[0]
+    sim.distance = ZONE_MARKS[0]
+    sim._update_zones()
+    assert sim.next_target() == ZONE_MARKS[1]
+    sim.distance = ZONE_MARKS[1]
+    sim._update_zones()
+    assert sim.next_target() == GOAL_DISTANCE
+
+
+def test_endless_mode_has_no_next_target() -> None:
+    assert NeonDashSim(goal_distance=None).next_target() is None
+
+
+def test_best_zone_persists_after_a_run(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(profile, "SAVE_PATH", tmp_path / "zone.json")
+    game = NeonDash(persist=True)
+    game.build_scene()
+    game.sim.distance = ZONE_MARKS[0] + 1.0
+    game.update(STEP, ActionState())
+    assert game.sim.zone == 2
+    game.sim.lives = 1
+    game.sim.shields = 0
+    game.sim.barriers.append(Barrier(lane=game.sim.lane, z=0.0))
+    game.update(STEP, ActionState())
+    assert game.sim.state == "over"
+    assert profile.load_profile()["best_zone"] == 2
+
+
 def test_hud_draws_score_and_game_over() -> None:
     game = NeonDash(persist=False)
     canvas = _Canvas()
     game.draw_ui(canvas, _State())
     assert any("SCORE" in text for _, _, text in canvas.texts)
     assert any("STAGE" in text for _, _, text in canvas.texts)
-    assert any("ESCAPE" in text for _, _, text in canvas.texts)
+    assert any("ZONE" in text for _, _, text in canvas.texts)
 
     ready = NeonDashGameIntro()
     ready_canvas = _Canvas()

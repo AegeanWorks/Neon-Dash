@@ -22,7 +22,7 @@ from keystone.app import Engine  # noqa: E402
 from keystone.input import ActionState  # noqa: E402
 
 from neon_dash.game import NeonDash  # noqa: E402
-from neon_dash.sim import GOAL_DISTANCE, LANES, OBSTACLE_LOW, Hunter  # noqa: E402
+from neon_dash.sim import GOAL_DISTANCE, LANES, OBSTACLE_LOW, ZONE_MARKS, Hunter  # noqa: E402
 
 STEP = 1.0 / 60.0
 DANGER_Z = (-9.0, 1.0)
@@ -55,6 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--intro", action="store_true", help="capture the start screen instead of gameplay")
     parser.add_argument("--hunter", action="store_true", help="inject an approaching hunter before capture")
     parser.add_argument("--victory", action="store_true", help="force the escape/victory state before capture")
+    parser.add_argument("--zone", action="store_true", help="cross the first zone checkpoint before capture")
     args = parser.parse_args(argv)
 
     game = NeonDash(seed=args.seed, persist=False, intro=args.intro)
@@ -64,6 +65,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.hunter:
         game.sim.hunters.append(Hunter(lane=(game.sim.lane + 1) % 3, z=-11.0))
+    if args.zone:
+        game.sim.distance = ZONE_MARKS[0] - 0.05
+        game.sim.next_hunter_at = float("inf")
     if args.victory:
         game.sim.distance = GOAL_DISTANCE - 0.05
     game.update(STEP, ActionState())

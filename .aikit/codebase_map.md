@@ -8,9 +8,9 @@
 ## 📊 Codebase Metrics
 - **Total Python Modules**: `13`
 - **Total Classes**: `8`
-- **Total Top-Level Functions**: `61`
-- **Total Class Methods**: `36`
-- **Total Source Lines**: `1899`
+- **Total Top-Level Functions**: `66`
+- **Total Class Methods**: `38`
+- **Total Source Lines**: `2004`
 
 ## 🧭 Map Coverage
 - **Indexed**: python (`13` module(s))
@@ -33,7 +33,7 @@
 ### [`inventory.py`](inventory.py)
 > *Project-owned UI inventory: one `kind|name|locator` line per control.*
 
-**Size**: `19` lines
+**Size**: `20` lines
 
 ---
 
@@ -47,7 +47,7 @@
 ### [`neon_dash/game.py`](neon_dash/game.py)
 > *Neon Dash as a Keystone GameModule plug-in.*
 
-**Size**: `457` lines
+**Size**: `462` lines
 
 **Classes:**
 - `class NeonDash` - *GameModule adapter: translate input, drive the sim, mirror it to a scene.*
@@ -91,7 +91,7 @@
 ### [`neon_dash/profile.py`](neon_dash/profile.py)
 > *Cross-session best score, written atomically after a run ends.*
 
-**Size**: `61` lines
+**Size**: `63` lines
 
 **Functions:**
 - `def _target(path)`
@@ -105,7 +105,7 @@
 ### [`neon_dash/sim.py`](neon_dash/sim.py)
 > *Neon Dash deterministic simulation core.*
 
-**Size**: `472` lines
+**Size**: `503` lines
 
 **Classes:**
 - `class Barrier` - *One block occupying a single lane: jump the low kind, dodge the tall kind.*
@@ -117,6 +117,8 @@
   - Method `.reset()` - *Start a fresh run; the RNG stream continues for the next sequence.*
   - Method `.start()` - *Leave the ready state (jump key or intro timeout).*
   - Method `.step(dt, right, jump, restart)` - *Advance one fixed tick from sampled input flags.*
+  - Method `._update_zones()` - *Cross each checkpoint in order, awarding a shield and bonus.*
+  - Method `.next_target()` - *Distance of the next checkpoint, the finish, or None in endless mode.*
   - Method `._update_hunters(dt, travel)` - *Spawn pursuers at distance milestones and juke them toward the runner.*
   - Method `._update_stage()`
   - Method `._steer(right)` - *Change lane on an axis edge, then glide toward the target lane.*
@@ -134,7 +136,7 @@
 ### [`neon_dash/ui.py`](neon_dash/ui.py)
 > *Neon Dash HUD. Presentation only: reads sim state, never mutates it.*
 
-**Size**: `112` lines
+**Size**: `116` lines
 
 **Functions:**
 - `def _centered(canvas, cx, y, text, color, scale)`
@@ -158,7 +160,7 @@
 ### [`scripts/capture.py`](scripts/capture.py)
 > *Capture a scripted gameplay frame headlessly (no GUI interaction needed).*
 
-**Size**: `81` lines
+**Size**: `85` lines
 
 **Functions:**
 - `def choose_actions(sim)` - *Dodge occupied lanes, prefer orbs, and jump low barriers in this lane.*
@@ -189,7 +191,7 @@
 ### [`tests/test_neon_dash.py`](tests/test_neon_dash.py)
 > *Neon Dash regression shield: contract, rules, feedback, persistence and HUD.*
 
-**Size**: `447` lines
+**Size**: `505` lines
 
 **Classes:**
 - `class _Canvas` - *Minimal canvas double that records draw calls.*
@@ -238,6 +240,11 @@
 - `def test_endless_mode_disables_goal()`
 - `def test_menu_goal_toggle()`
 - `def test_victory_persists_a_win(tmp_path, monkeypatch)`
+- `def test_zone_checkpoint_rewards_a_shield()`
+- `def test_zone_marks_are_processed_in_order()`
+- `def test_next_target_tracks_checkpoints()`
+- `def test_endless_mode_has_no_next_target()`
+- `def test_best_zone_persists_after_a_run(tmp_path, monkeypatch)`
 - `def test_hud_draws_score_and_game_over()`
 
 ---

@@ -49,7 +49,10 @@ MAX_STAGE = 6
 MAX_DT = 0.05
 INTRO_TIMEOUT = 2.5
 GOAL_DISTANCE = 1200.0
-HUNTER_SPAWN_DISTANCE = 400.0
+ZONE_MARKS = (400.0, 800.0)
+ZONE_COUNT = len(ZONE_MARKS) + 1
+ZONE_BONUS = 100
+HUNTER_SPAWN_DISTANCE = 250.0
 HUNTER_SPEED_FACTOR = 0.55
 HUNTER_RETARGET = 1.0
 MAX_HUNTERS = 2
@@ -137,6 +140,9 @@ class NeonDashSim:
         self.grounded = True
         self.lives = BASE_LIVES
         self.stage = 1
+        self.zone = 1
+        self.zones_cleared = 0
+        self._zone_index = 0
         self.combo = 0
         self.combo_timer = 0.0
         self.best_combo = 0
@@ -199,6 +205,7 @@ class NeonDashSim:
         self.speed = min(MAX_SPEED, self.speed + (SPEED_RAMP + (self.stage - 1) * 0.04) * dt)
         self.distance += self.speed * factor * dt
         self._update_stage()
+        self._update_zones()
         self._update_hunters(dt, self.speed * factor * dt)
         if (
             self.goal_distance is not None
@@ -239,6 +246,26 @@ class NeonDashSim:
         self.orbs_list = [o for o in self.orbs_list if o.z < DESPAWN_Z]
         self.powerups = [p for p in self.powerups if p.z < DESPAWN_Z]
         self.hunters = [h for h in self.hunters if h.z < DESPAWN_Z]
+
+    def _update_zones(self) -> None:
+        """Cross each checkpoint in order, awarding a shield and bonus."""
+        while self._zone_index < len(ZONE_MARKS) and self.distance >= ZONE_MARKS[self._zone_index]:
+            self._zone_index += 1
+            self.zones_cleared += 1
+            self.zone += 1
+            self.shields = min(MAX_SHIELDS, self.shields + 1)
+            self.bonus += ZONE_BONUS
+            self.score = int(self.distance) + self.bonus
+            self.best = max(self.best, self.score)
+            self._emit("zone_clear", f"ZONE {self.zone} CLEAR")
+
+    def next_target(self) -> float | None:
+        """Distance of the next checkpoint, the finish, or None in endless mode."""
+        if self.goal_distance is None:
+            return None
+        if self._zone_index < len(ZONE_MARKS):
+            return ZONE_MARKS[self._zone_index]
+        return self.goal_distance
 
     def _update_hunters(self, dt: float, travel: float) -> None:
         """Spawn pursuers at distance milestones and juke them toward the runner."""
@@ -428,6 +455,9 @@ class NeonDashSim:
             "y": round(self.y, 3),
             "speed": round(self.speed, 3),
             "stage": self.stage,
+            "zone": self.zone,
+            "zones_cleared": self.zones_cleared,
+            "next_target": self.next_target(),
             "combo": self.combo,
             "best_combo": self.best_combo,
             "orbs": self.orbs,
@@ -450,6 +480,7 @@ class NeonDashSim:
             "rng": self.rng.snapshot().to_dict(),
             "time": round(self.time, 6),
             "ready_t": round(self.ready_t, 6),
+            "zone_index": self._zone_index,
             "spawn_timer": round(self.spawn_timer, 6),
             "spawn_interval": round(self.spawn_interval, 6),
             "vy": round(self.vy, 6),

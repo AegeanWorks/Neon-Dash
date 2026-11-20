@@ -60,7 +60,7 @@ class NeonDash:
         self.profile = (
             profile.load_profile()
             if persist
-            else {"schema": profile.SCHEMA, "best": 0, "runs": 0, "wins": 0}
+            else {"schema": profile.SCHEMA, "best": 0, "runs": 0, "wins": 0, "best_zone": 0}
         )
         self.new_best = False
         self._saved_run = False
@@ -269,7 +269,7 @@ class NeonDash:
             return f"neon dash - escaped {sim.score} pts"
         if sim.state == "over":
             return f"neon dash - over {sim.score} pts"
-        return f"neon dash - {sim.score} pts"
+        return f"neon dash - Z{sim.zone} {sim.score} pts"
 
     # -- Optional Keystone hooks --------------------------------------------
     def bind_input(self, mapping: object) -> None:
@@ -337,6 +337,10 @@ class NeonDash:
             self.particles.burst("hit_fx", 22, Vec3(self.sim.x, 0.9, 0.0))
             self.shake.add(0.45)
             self.mixer.play(self.clips["hit"], gain=0.5)
+        elif event == "zone_clear":
+            self.particles.burst("pickup_fx", 48, Vec3(self.sim.x, 1.2, -0.6))
+            self.shake.add(0.3)
+            self.mixer.play(self.clips["stage"], gain=0.7, pitch=1.3)
         elif event == "hunter":
             self.mixer.play(self.clips["hit"], gain=0.4, pitch=1.6)
         elif event == "start":
@@ -361,6 +365,7 @@ class NeonDash:
             return
         self._saved_run = True
         self.profile["runs"] += 1
+        self.profile["best_zone"] = max(self.profile["best_zone"], self.sim.zone)
         if self.sim.score > self.profile["best"]:
             self.profile["best"] = self.sim.score
             self.sim.best = self.sim.score

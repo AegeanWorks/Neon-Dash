@@ -4,12 +4,12 @@
     "drawn": 0,
     "enabled": true
   },
-  "hash": "079e9ba0f2dade8b801a821ec0f6387d",
+  "hash": "02c0037b036b941aa87b457ecbd0de21",
   "image": {
     "height": 720,
     "path": "evidence/neon-dash-start.png",
-    "png_sha256": "a5d3cc1e9d5ede5dc1b1e0dc1e14f254004348b5db9079a7487e4abd86b5e629",
-    "rgba_sha256": "e6eb0eadb0087ea5ab22208c17205836f123d7ddb11f76911c956679a61466fb",
+    "png_sha256": "fdbaea5090f0b5d37242740956ea9d1e88df32d57786b26e8d780c6ca0f9eb84",
+    "rgba_sha256": "0ccab82cdf05690f3fdf58ece3d31cf5f63e52f32ef5daa4b05209595514e9e9",
     "width": 1280
   },
   "scene": {
@@ -34,7 +34,7 @@
     "culling": {
       "enabled": true
     },
-    "node_count": 47,
+    "node_count": 49,
     "nodes": [
       {
         "bbox": null,
@@ -2165,6 +2165,98 @@
           0.0,
           0.0
         ]
+      },
+      {
+        "bbox": [
+          605.79,
+          448.92,
+          674.21,
+          533.76
+        ],
+        "components": [],
+        "id": "hunter-0",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.16,
+            0.12
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 110.0,
+          "specular": 0.9,
+          "texture": null
+        },
+        "name": "hunter-0",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "hunter"
+        ],
+        "triangles": 192,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          605.79,
+          448.92,
+          674.21,
+          533.76
+        ],
+        "components": [],
+        "id": "hunter-1",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.16,
+            0.12
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "shininess": 110.0,
+          "specular": 0.9,
+          "texture": null
+        },
+        "name": "hunter-1",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          640.0,
+          489.42
+        ],
+        "tags": [
+          "hunter"
+        ],
+        "triangles": 192,
+        "visible": false,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
       }
     ],
     "post": {
@@ -2186,11 +2278,11 @@
       1279,
       719
     ],
-    "content_pixels": 531868,
-    "content_ratio": 0.5771,
+    "content_pixels": 534130,
+    "content_ratio": 0.5796,
     "dominant_colors": [
       {
-        "pixels": 362439,
+        "pixels": 332241,
         "rgb": [
           8,
           8,
@@ -2198,7 +2290,7 @@
         ]
       },
       {
-        "pixels": 277175,
+        "pixels": 272484,
         "rgb": [
           24,
           24,
@@ -2206,7 +2298,7 @@
         ]
       },
       {
-        "pixels": 98635,
+        "pixels": 151681,
         "rgb": [
           8,
           8,
@@ -2222,7 +2314,7 @@
         ]
       },
       {
-        "pixels": 51496,
+        "pixels": 35470,
         "rgb": [
           24,
           40,
@@ -2233,10 +2325,10 @@
     "grid_luma": [
       [
         28.35,
-        8.32,
+        10.23,
         4.05,
-        22.27,
-        20.28,
+        23.79,
+        21.47,
         4.05,
         9.68,
         24.14
@@ -2245,8 +2337,8 @@
         4.12,
         4.17,
         4.31,
-        4.42,
-        4.42,
+        8.6,
+        8.57,
         4.31,
         9.63,
         30.71
@@ -2254,40 +2346,40 @@
       [
         4.54,
         4.97,
-        5.57,
-        6.04,
-        6.04,
-        5.57,
+        7.05,
+        22.96,
+        22.96,
+        7.05,
         4.97,
         4.54
       ],
       [
         13.68,
         15.67,
-        13.8,
-        35.11,
-        33.61,
-        14.06,
+        15.76,
+        30.57,
+        31.68,
+        19.08,
         16.31,
         14.4
       ],
       [
         25.21,
         27.34,
-        21.33,
-        29.97,
-        33.39,
-        22.06,
+        29.39,
+        37.18,
+        35.03,
+        26.2,
         29.03,
         27.31
       ],
       [
         26.23,
         28.47,
-        28.52,
-        37.41,
-        38.23,
-        29.91,
+        22.87,
+        28.05,
+        25.97,
+        23.61,
         30.78,
         28.99
       ],
@@ -2312,11 +2404,11 @@
         29.33
       ]
     ],
-    "mean_luma": 21.47,
+    "mean_luma": 22.06,
     "mean_rgb": [
-      17.53,
-      21.6,
-      31.76
+      18.49,
+      22.14,
+      31.77
     ]
   },
   "ui": {
@@ -2342,8 +2434,8 @@
           1.0
         ],
         "scale": 2,
-        "text": "BEST 0  0M  SPEED 9.0",
-        "x": 515,
+        "text": "BEST 1840  0M  SPEED 9.0",
+        "x": 497,
         "y": 42
       },
       {
@@ -2357,6 +2449,18 @@
         "text": "STAGE 1",
         "x": 599,
         "y": 66
+      },
+      {
+        "color": [
+          0.95,
+          0.95,
+          0.97,
+          1.0
+        ],
+        "scale": 1,
+        "text": "ZONE 1/3  0/400M",
+        "x": 593,
+        "y": 103
       },
       {
         "color": [
@@ -2380,7 +2484,7 @@
         "scale": 4,
         "text": "NEON DASH",
         "x": 534,
-        "y": 282
+        "y": 228
       },
       {
         "color": [
@@ -2392,7 +2496,7 @@
         "scale": 2,
         "text": "PRESS SPACE TO START",
         "x": 521,
-        "y": 338
+        "y": 278
       },
       {
         "color": [
@@ -2402,9 +2506,9 @@
           1.0
         ],
         "scale": 2,
-        "text": "A / D  CHANGE LANE",
-        "x": 533,
-        "y": 378
+        "text": "A / D  LANE     SPACE  JUMP LOW BARRIERS",
+        "x": 401,
+        "y": 314
       },
       {
         "color": [
@@ -2414,9 +2518,21 @@
           1.0
         ],
         "scale": 2,
-        "text": "SPACE  JUMP LOW BARRIERS",
-        "x": 497,
-        "y": 402
+        "text": "R  RESTART     P  PAUSE / MENU",
+        "x": 461,
+        "y": 336
+      },
+      {
+        "color": [
+          1.0,
+          0.82,
+          0.25,
+          1.0
+        ],
+        "scale": 2,
+        "text": "MODE NORMAL   BEST 1840   ZONE 3   RUNS 12   WINS 3",
+        "x": 335,
+        "y": 372
       },
       {
         "color": [
@@ -2426,9 +2542,33 @@
           1.0
         ],
         "scale": 2,
-        "text": "R  RESTART   P  PAUSE",
-        "x": 515,
-        "y": 426
+        "text": "ESCAPED: 1840 PTS  Z3  1200M",
+        "x": 473,
+        "y": 404
+      },
+      {
+        "color": [
+          0.62,
+          0.66,
+          0.74,
+          1.0
+        ],
+        "scale": 2,
+        "text": "RUN ENDED: 960 PTS  Z3  860M",
+        "x": 473,
+        "y": 428
+      },
+      {
+        "color": [
+          0.62,
+          0.66,
+          0.74,
+          1.0
+        ],
+        "scale": 2,
+        "text": "RUN ENDED: 610 PTS  Z2  510M",
+        "x": 473,
+        "y": 452
       },
       {
         "color": [
@@ -2462,7 +2602,7 @@
           1.0
         ],
         "scale": 2,
-        "text": "NEON DASH - 0 PTS",
+        "text": "NEON DASH - Z1 0 PTS",
         "x": 24,
         "y": 56
       },

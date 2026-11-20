@@ -2,11 +2,11 @@
 
 [![Built with AIKit](https://img.shields.io/badge/built%20with-AIKit-6f42c1)](https://github.com/AegeanWorks/AIKit)
 
-Neon Dash is a deterministic 3D obstacle-dodger on the Keystone engine: start from a title screen, dodge tall walls and lane-tracking hunter drones, jump low barriers, chain orb combos and near misses, grab shield/slow/magnet power-ups, clear three checkpoints on the way to escape at 1200 m — or switch to endless mode and keep a high score across sessions.
+Neon Dash is a deterministic 3D obstacle-dodger on the Keystone engine: start from a title screen with your run records, pick a difficulty, dodge tall walls and lane-tracking hunter drones, jump low barriers, chain orb combos and near misses, grab shield/slow/magnet power-ups, and clear three checkpoints on the way to escape at 1200 m — or switch to endless mode and keep a high score across sessions.
 
 Keystone owns the window, OpenGL context, renderer, fixed clock, input sampling and screenshots (`projects/keystone`). This package owns the run state, rules, feedback and scene. It loads with `--game neon_dash.game:NeonDashGameIntro` (with start screen) or `NeonDashGame` (headless, no intro).
 
-![Neon Dash start screen](evidence/neon-dash-start.png)
+![Neon Dash start screen with difficulty and recent run records](evidence/neon-dash-start.png)
 
 ![Neon Dash gameplay: combo, near-miss banner, particles and barriers](evidence/neon-dash-gameplay.png)
 
@@ -36,8 +36,10 @@ Keystone owns the window, OpenGL context, renderer, fixed clock, input sampling 
 | Change lane | `A` / `D` (or the `right` axis) |
 | Start the run / jump a **low** barrier | `Space` |
 | Dodge a **tall** wall | change lane — it cannot be jumped |
-| Pause / open the menu | `P` (adds **RESTART RUN**, **TOGGLE MUSIC**, **TOGGLE GOAL**) |
+| Pause / open the menu | `P` (adds **RESTART RUN**, **TOGGLE MUSIC**, **TOGGLE GOAL**, **CYCLE DIFFICULTY**) |
 | Restart a run | `R` |
+
+Difficulty cycles casual (5 lives, slower) → normal (3 lives) → hard (2 lives, faster). Changing it starts a fresh run.
 
 Three lanes, three lives. Obstacles scroll toward the runner in two varieties: magenta low barriers you jump and orange tall walls you must dodge. Every row leaves at least one lane open. From 400 m onward, red **hunter drones** approach more slowly but shift one lane toward you every second — juke them at the last moment. The run begins on a start screen and auto-starts headless drives after 2.5 s.
 
@@ -49,7 +51,7 @@ Three lanes, three lives. Obstacles scroll toward the runner in two varieties: m
 - Every 300 m advances a **stage** (up to 6), announced by a banner and raising speed and wall frequency.
 - Pickups: cyan **shield** absorbs one hit (stacks to 2), blue **slow** cuts world speed to 60% for 6 s, purple **magnet** pulls orbs from any lane for 8 s. Each grants +50.
 - The escape is a three-zone campaign: checkpoints at **400 m** and **800 m** each grant +100 and a shield; **1200 m** is the final escape. The top-centre bar tracks progress to the next zone. **TOGGLE GOAL** in the pause menu switches to endless mode. Escapes increment a persisted win count and the furthest zone reached is saved.
-- The best score is written atomically to `saves/profile.json` when a run ends, so it survives restarts. The game-over panel shows distance, orbs, best combo and near misses.
+- The best score is written atomically to `saves/profile.json` when a run ends, so it survives restarts. The profile also keeps runs, wins, furthest zone and the last 8 run summaries; the title screen shows the current mode, records and three most recent runs. The game-over panel shows distance, orbs, best combo and near misses.
 
 ## Run and verify
 
@@ -68,7 +70,7 @@ python projects/neon-dash/play.py --headless --frames 1 --size 960x540 --ui --ou
 python demo.py --scripted --seed 42
 # reproducible screenshot with a survival bot driving the real game
 python scripts/capture.py --frames 600 --seed 7 --out evidence/neon-dash-gameplay.png --report evidence/neon-dash-gameplay.json
-python scripts/capture.py --intro --frames 1 --out evidence/neon-dash-start.png --report evidence/neon-dash-start.json
+python scripts/capture.py --intro --records --frames 1 --out evidence/neon-dash-start.png --report evidence/neon-dash-start.json
 python scripts/capture.py --frames 1 --seed 5 --zone --out evidence/neon-dash-zone.png --report evidence/neon-dash-zone.json
 python scripts/capture.py --frames 600 --seed 7 --hunter --out evidence/neon-dash-hunter.png --report evidence/neon-dash-hunter.json
 python scripts/capture.py --frames 1 --seed 3 --victory --out evidence/neon-dash-victory.png --report evidence/neon-dash-victory.json

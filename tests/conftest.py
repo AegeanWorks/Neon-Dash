@@ -1,7 +1,9 @@
-"""Make the sibling Keystone checkout importable for the project's own tests."""
+"""Make the sibling Keystone checkout importable and isolate profile writes."""
 
 import sys
 from pathlib import Path
+
+import pytest
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 KEYSTONE_DIR = PROJECT_DIR.parent / "keystone"
@@ -9,3 +11,11 @@ KEYSTONE_DIR = PROJECT_DIR.parent / "keystone"
 for candidate in (PROJECT_DIR, KEYSTONE_DIR):
     if str(candidate) not in sys.path:
         sys.path.insert(0, str(candidate))
+
+
+@pytest.fixture(autouse=True)
+def _isolated_profile(tmp_path, monkeypatch):
+    """Every test's high-score writes land in a temporary directory."""
+    from neon_dash import profile
+
+    monkeypatch.setattr(profile, "SAVE_PATH", tmp_path / "profile.json")

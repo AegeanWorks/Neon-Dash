@@ -9,15 +9,15 @@ from __future__ import annotations
 
 from keystone.ui.font import text_width
 
-from .sim import BASE_LIVES
+from .sim import BASE_LIVES, COMBO_WINDOW
 
 
 def _centered(canvas: object, cx: int, y: int, text: str, color: object, scale: int = 2) -> None:
     canvas.text(cx - text_width(text, scale) // 2, y, text, color, scale)
 
 
-def draw_neon_dash(canvas: object, state: object, sim: object) -> None:
-    """Draw score, distance, speed, lives and the game-over prompt."""
+def draw_neon_dash(canvas: object, state: object, sim: object, game: object | None = None) -> None:
+    """Draw score, progression, combo, lives, banners and the game-over panel."""
     width = int(state.width)
     height = int(state.height)
     center = width // 2
@@ -30,8 +30,20 @@ def draw_neon_dash(canvas: object, state: object, sim: object) -> None:
 
     _centered(canvas, center, 16, f"SCORE {sim.score}", accent, 3)
     _centered(canvas, center, 42, f"BEST {sim.best}  {int(sim.distance)}m  SPEED {sim.speed:.1f}", white, 2)
+    stage_line = f"STAGE {sim.stage}"
+    if sim.combo > 1:
+        stage_line += f"   COMBO x{sim.combo}"
+    _centered(canvas, center, 66, stage_line, gold if sim.combo > 1 else white, 2)
+    if sim.combo > 1 and sim.combo_timer > 0.0:
+        bar_width = int(120 * sim.combo_timer / COMBO_WINDOW)
+        canvas.rect(center - 60, 88, 120, 4, dim)
+        canvas.rect(center - 60, 88, bar_width, 4, gold)
+
+    if sim.banner and sim.banner_t < 2.0 and sim.state == "running":
+        alpha = max(0.0, min(1.0, (2.0 - sim.banner_t) / 0.6))
+        _centered(canvas, center, 118, sim.banner, (1.0, 0.82, 0.25, alpha), 3)
     if sim.state == "running" and sim.invuln > 0.0:
-        _centered(canvas, center, 66, "INVULNERABLE", gold, 2)
+        _centered(canvas, center, 148, "INVULNERABLE", danger, 2)
 
     life_w, gap = 18, 6
     left = center - (BASE_LIVES * (life_w + gap) - gap) // 2
@@ -41,7 +53,16 @@ def draw_neon_dash(canvas: object, state: object, sim: object) -> None:
         canvas.rect(left + index * (life_w + gap), height - 40, life_w, 18, color)
 
     if sim.state == "over":
-        canvas.rect(center - 170, height // 2 - 76, 340, 152, panel)
-        _centered(canvas, center, height // 2 - 48, "GAME OVER", danger, 3)
-        _centered(canvas, center, height // 2 - 6, f"SCORE {sim.score}  BEST {sim.best}", white, 2)
-        _centered(canvas, center, height // 2 + 28, "PRESS R TO RESTART", accent, 2)
+        canvas.rect(center - 200, height // 2 - 96, 400, 192, panel)
+        _centered(canvas, center, height // 2 - 74, "GAME OVER", danger, 3)
+        if game is not None and game.new_best:
+            _centered(canvas, center, height // 2 - 40, "NEW BEST!", gold, 3)
+        else:
+            _centered(canvas, center, height // 2 - 40, f"BEST {sim.best}", white, 2)
+        _centered(canvas, center, height // 2 - 8, f"SCORE {sim.score}", accent, 3)
+        _centered(
+            canvas, center, height // 2 + 26,
+            f"{int(sim.distance)}m  ORBS {sim.orbs}  COMBO x{sim.best_combo}  NEAR {sim.near_misses}",
+            white, 2,
+        )
+        _centered(canvas, center, height // 2 + 62, "PRESS R TO RESTART", accent, 2)

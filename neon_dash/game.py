@@ -1,10 +1,9 @@
 """Neon Dash as a Keystone GameModule plug-in.
 
 Keystone owns the window, fixed clock, input sampling, renderer and replay.
-This module owns the run state (via :mod:`neon_dash.sim`) and presents it as a
-scene plus an optional HUD. Load it with::
-
-    python -m keystone --game neon_dash.game:NeonDash
+This module owns the run state (via :mod:`neon_dash.sim`), its sensory feedback
+and the persisted profile, and presents it as a scene plus an optional HUD.
+Load it with ``--game neon_dash.game:NeonDashGame``.
 """
 
 from __future__ import annotations
@@ -13,12 +12,23 @@ import math
 from dataclasses import replace
 
 from keystone.assets import AssetRegistry
+from keystone.audio import Mixer, noise, sine, square
+from keystone.camera_shake import CameraShake
 from keystone.geometry import Material
 from keystone.math3d import Quat, Vec3
+from keystone.particles import Emitter, ParticleSystem
 from keystone.primitives import cube, plane, sphere
 from keystone.scene import DirectionalLight, Node, PointLight, Scene, Transform
 
-from .sim import LANES, RUNNER_Y, NeonDashSim
+from . import profile
+from .sim import (
+    HIGH_TOP,
+    LANES,
+    LOW_TOP,
+    RUNNER_Y,
+    OBSTACLE_HIGH,
+    NeonDashSim,
+)
 from .ui import draw_neon_dash
 
 BARRIER_POOL = 24
@@ -30,8 +40,34 @@ class NeonDash:
 
     name = "neon-dash"
 
-    def __init__(self, seed: int = 0) -> None:
+    def __init__(self, seed: int = 0, persist: bool = True) -> None:
+        self._persist = persist
+        self.profile = (
+            profile.load_profile()
+            if persist
+            else {"schema": profile.SCHEMA, "best": 0, "runs": 0}
+        )
+        self.new_best = False
+        self._saved_run = False
         self.sim = NeonDashSim(seed)
+        self.sim.best = self.profile["best"]
+
+        self.particles = ParticleSystem()
+        self.mixer = Mixer()
+        self.shake = CameraShake(
+            seed=seed + 1, amplitude=0.14, rotation_amplitude=0.010, decay=2.2
+        )
+        self.clips = {
+            "pickup": sine(880.0, 0.10, name="dash-pickup"),
+            "near": sine(1320.0, 0.06, name="dash-near"),
+            "jump": square(300.0, 0.09, name="dash-jump"),
+            "hit": noise(0.22, seed=3, name="dash-hit"),
+            "stage": sine(220.0, 0.35, name="dash-stage"),
+        }
+        self._seen_event_id = self.sim.event_id
+        self._base_yaw = 0.0
+        self._base_pitch = 0.0
+
         self.scene: Scene | None = None
         self.assets: AssetRegistry | None = None
         self.runner: Node | None = None
@@ -40,7 +76,7 @@ class NeonDash:
 
     # -- GameModule contract -------------------------------------------------
     def build_scene(self) -> Scene:
-        """Build a fresh scene and node pools; the engine calls this once."""
+        """Build a fresh scene, node pools and feedback systems (called once)."""
         scene = Scene()
         assets = AssetRegistry()
         assets.register("mesh.floor", plane(80.0))
@@ -49,7 +85,8 @@ class NeonDash:
         assets.register("mesh.orb", sphere(0.28, segments=12, rings=8))
         assets.register("material.floor", Material(color=Vec3(0.07, 0.09, 0.14), specular=0.05, shininess=6.0))
         assets.register("material.runner", Material(color=Vec3(0.18, 0.90, 0.95), specular=0.8, shininess=96.0))
-        assets.register("material.barrier", Material(color=Vec3(0.95, 0.22, 0.48), specular=0.5, shininess=48.0))
+        assets.register("material.low", Material(color=Vec3(0.95, 0.22, 0.48), specular=0.5, shininess=48.0))
+        assets.register("material.high", Material(color=Vec3(1.0, 0.45, 0.12), specular=0.6, shininess=64.0))
         assets.register("material.orb", Material(color=Vec3(1.0, 0.82, 0.25), specular=0.9, shininess=110.0))
         assets.register("material.line", Material(color=Vec3(0.10, 0.24, 0.34), specular=0.1, shininess=8.0))
 
@@ -60,6 +97,8 @@ class NeonDash:
         scene.camera.position = Vec3(0.0, 3.2, 8.5)
         scene.camera.fov_y = 62.0
         scene.camera.look_at(Vec3(0.0, 0.9, -7.0))
+        self._base_yaw = scene.camera.yaw
+        self._base_pitch = scene.camera.pitch
         scene.light = DirectionalLight(
             direction=Vec3(-0.35, -1.0, -0.45),
             color=Vec3(0.95, 0.96, 1.0),
@@ -103,9 +142,9 @@ class NeonDash:
                 id=f"barrier-{index}",
                 tags={"obstacle"},
                 visible=False,
-                transform=Transform(scale=Vec3(1.6, 0.9, 0.8)),
+                transform=Transform(scale=Vec3(1.6, LOW_TOP, 0.8)),
                 mesh=assets.require("mesh.barrier").payload,
-                material=assets.require("material.barrier").payload,
+                material=assets.require("material.low").payload,
             )
             scene.add(node)
             self.barrier_nodes.append(node)
@@ -123,13 +162,23 @@ class NeonDash:
             scene.add(node)
             self.orb_nodes.append(node)
 
+        self.particles.add(Emitter(name="trail", rate=0.0, lifetime=0.35, speed=1.2,
+                                   spread=0.5, direction=Vec3(0.0, 0.0, 1.0),
+                                   gravity=Vec3(), size=0.45, seed=11))
+        self.particles.add(Emitter(name="pickup_fx", rate=0.0, lifetime=0.7, speed=3.5,
+                                   spread=0.9, direction=Vec3(0.0, 1.0, 0.0),
+                                   gravity=Vec3(0.0, -4.0, 0.0), size=0.9, seed=23))
+        self.particles.add(Emitter(name="hit_fx", rate=0.0, lifetime=0.9, speed=5.0,
+                                   spread=1.2, direction=Vec3(0.0, 1.0, 0.0),
+                                   gravity=Vec3(0.0, -7.0, 0.0), size=1.2, seed=31))
+
         self.scene = scene
         self.assets = assets
         self._sync_scene()
         return scene
 
     def update(self, dt: float, actions: object) -> None:
-        """Sample input into sim flags, advance the sim, then mirror to scene."""
+        """Sample input, advance the sim, react to events, then mirror to scene."""
         right = float(getattr(actions, "right", 0.0))
         pressed = getattr(actions, "pressed", frozenset())
         self.sim.step(
@@ -138,6 +187,11 @@ class NeonDash:
             jump="jump" in pressed,
             restart="restart" in pressed,
         )
+        self._react_events()
+        if self.sim.state == "running":
+            self.particles.burst("trail", 2, Vec3(self.sim.x, self.sim.y - 0.2, 0.35))
+        self.particles.step(dt)
+        self.shake.update(dt)
         self._sync_scene()
 
     def snapshot(self) -> dict[str, object]:
@@ -150,27 +204,68 @@ class NeonDash:
         return {
             "axes": ["right"],
             "buttons": ["jump", "restart"],
-            "help": "A/D or left/right arrow: change lane | Space: jump | R: restart",
+            "help": "A/D change lane | Space jumps low barriers (tall ones must be dodged) | R restarts",
         }
 
     def status(self) -> str:
+        """Short engine status line; the rich scoreboard is the game HUD."""
         sim = self.sim
         if sim.state == "over":
-            return f"neon dash - game over, score {sim.score}, best {sim.best}"
-        return f"neon dash - score {sim.score}, {int(sim.distance)}m, lives {sim.lives}"
+            return f"neon dash - over {sim.score} pts"
+        return f"neon dash - {sim.score} pts"
 
     # -- Optional Keystone hooks --------------------------------------------
     def bind_input(self, mapping: object) -> None:
-        """Bind the two game buttons on top of the engine's default map."""
         mapping.bind("jump", "space")
         mapping.bind("restart", "r")
 
     def draw_ui(self, canvas: object, state: object) -> None:
-        draw_neon_dash(canvas, state, self.sim)
+        draw_neon_dash(canvas, state, self.sim, self)
+
+    # -- Feedback ------------------------------------------------------------
+    def _react_events(self) -> None:
+        if self.sim.event_id == self._seen_event_id:
+            return
+        event = self.sim.last_event
+        self._seen_event_id = self.sim.event_id
+        if event == "pickup":
+            self.particles.burst("pickup_fx", 16 + self.sim.combo * 2, Vec3(self.sim.x, 0.9, -0.4))
+            self.mixer.play(self.clips["pickup"], gain=0.5, pitch=1.0 + self.sim.combo * 0.07)
+        elif event == "near_miss":
+            self.mixer.play(self.clips["near"], gain=0.3, pitch=1.2)
+        elif event == "jump":
+            self.mixer.play(self.clips["jump"], gain=0.3)
+        elif event == "hit":
+            self.particles.burst("hit_fx", 36, Vec3(self.sim.x, 0.8, 0.0))
+            self.shake.add(0.75)
+            self.mixer.play(self.clips["hit"], gain=0.8)
+        elif event == "stage":
+            self.mixer.play(self.clips["stage"], gain=0.6)
+        elif event == "game_over":
+            self._persist_run()
+        elif event == "restart":
+            self.particles.particles.clear()
+            self.mixer.clear()
+            self.shake.reset()
+            self.new_best = False
+            self._saved_run = False
+        if self.mixer.voice_count() > 24:
+            self.mixer.clear()
+
+    def _persist_run(self) -> None:
+        if not self._persist or self._saved_run:
+            return
+        self._saved_run = True
+        self.profile["runs"] += 1
+        if self.sim.score > self.profile["best"]:
+            self.profile["best"] = self.sim.score
+            self.sim.best = self.sim.score
+            self.new_best = True
+            profile.save_profile(self.profile)
 
     # -- Presentation --------------------------------------------------------
     def _sync_scene(self) -> None:
-        if self.scene is None or self.runner is None:
+        if self.scene is None or self.runner is None or self.assets is None:
             return
         sim = self.sim
         bank = (LANES[sim.lane] - sim.x) * 0.12
@@ -179,13 +274,22 @@ class NeonDash:
             position=Vec3(sim.x, sim.y, 0.0),
             rotation=Quat.from_axis_angle(Vec3(0.0, 0.0, 1.0), bank),
         )
+        low_material = self.assets.require("material.low").payload
+        high_material = self.assets.require("material.high").payload
         for index, node in enumerate(self.barrier_nodes):
             barrier = sim.barriers[index] if index < len(sim.barriers) else None
             node.visible = barrier is not None
-            if barrier is not None:
-                node.transform = replace(node.transform, position=Vec3(LANES[barrier.lane], 0.45, barrier.z))
+            if barrier is None:
+                continue
+            tall = barrier.kind == OBSTACLE_HIGH
+            node.material = high_material if tall else low_material
+            node.transform = replace(
+                node.transform,
+                position=Vec3(LANES[barrier.lane], HIGH_TOP / 2 if tall else LOW_TOP / 2, barrier.z),
+                scale=Vec3(1.6, HIGH_TOP if tall else LOW_TOP, 0.8),
+            )
         for index, node in enumerate(self.orb_nodes):
-            orb = sim.orbs[index] if index < len(sim.orbs) else None
+            orb = sim.orbs_list[index] if index < len(sim.orbs_list) else None
             node.visible = orb is not None
             if orb is not None:
                 spin = Quat.from_axis_angle(Vec3(0.0, 1.0, 0.0), sim.time * 2.4 + index)
@@ -194,11 +298,14 @@ class NeonDash:
                     position=Vec3(LANES[orb.lane], 0.9 + math.sin(sim.time * 3.0 + index) * 0.08, orb.z),
                     rotation=spin,
                 )
+        offset = self.shake.sample()
         self.scene.camera.position = Vec3(
-            0.0,
-            3.2 + (0.0 if sim.grounded else math.sin(sim.time * 9.0) * 0.035),
-            8.5,
+            offset.position.x,
+            3.2 + (0.0 if sim.grounded else math.sin(sim.time * 9.0) * 0.035) + offset.position.y,
+            8.5 + offset.position.z,
         )
+        self.scene.camera.yaw = self._base_yaw + offset.yaw
+        self.scene.camera.pitch = self._base_pitch + offset.pitch
 
 
 def NeonDashGame() -> NeonDash:

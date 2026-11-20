@@ -20,33 +20,45 @@ START_SPEED = 9.0
 MAX_SPEED = 22.0
 SPEED_RAMP = 0.25
 START_SPAWN = 1.4
-MIN_SPAWN = 0.72
+MIN_SPAWN = 0.62
 SPAWN_RAMP = 0.02
 
 GRAVITY = -22.0
 JUMP_VELOCITY = 8.2
 RUNNER_Y = 0.45
 RUNNER_HALF = 0.45
-BARRIER_TOP = 0.9
+LOW_TOP = 0.9
+HIGH_TOP = 2.6
 LANE_SPEED = 14.0
 
 SPAWN_Z = -38.0
 ORB_OFFSET_Z = -0.5
 DESPAWN_Z = 6.0
 HIT_Z = 1.0
+NEAR_MISS_Z = 0.7
 
 BASE_LIVES = 3
 INVULN_TIME = 1.0
 PICKUP_BONUS = 25
+NEAR_MISS_BONUS = 10
+MAX_COMBO = 9
+COMBO_WINDOW = 5.0
+STAGE_DISTANCE = 300.0
+MAX_STAGE = 6
 MAX_DT = 0.05
+
+OBSTACLE_LOW = "low"
+OBSTACLE_HIGH = "high"
 
 
 @dataclass
 class Barrier:
-    """One low block occupying a single lane."""
+    """One block occupying a single lane: jump the low kind, dodge the tall kind."""
 
     lane: int
     z: float
+    kind: str = OBSTACLE_LOW
+    passed: bool = False
 
 
 @dataclass
@@ -63,6 +75,7 @@ class NeonDashSim:
     def __init__(self, seed: int = 0) -> None:
         self.seed = seed
         self.rng = RandomStream(seed)
+        self.event_id = 0
         self.reset()
 
     def reset(self) -> None:
@@ -78,17 +91,25 @@ class NeonDashSim:
         self.vy = 0.0
         self.grounded = True
         self.lives = BASE_LIVES
+        self.stage = 1
+        self.combo = 0
+        self.combo_timer = 0.0
+        self.best_combo = 0
+        self.orbs = 0
+        self.near_misses = 0
+        self.bonus = 0
         self.score = 0
         self.best = 0
-        self.pickups_taken = 0
         self.hits = 0
         self.invuln = 0.0
         self.state = "running"
+        self.banner = ""
+        self.banner_t = 999.0
         self.last_event = ""
         self.event_t = 999.0
         self._axis_prev = 0.0
         self.barriers: list[Barrier] = []
-        self.orbs: list[Orb] = []
+        self.orbs_list: list[Orb] = []
 
     def step(
         self,
@@ -101,18 +122,25 @@ class NeonDashSim:
         dt = max(0.0, min(float(dt), MAX_DT))
         if restart:
             self.reset()
-            self._emit("restart")
+            self._emit("restart", "NEW RUN")
             return
         self.time += dt
         self.event_t += dt
+        self.banner_t += dt
         if self.state != "running":
             return
 
         self._steer(right)
         self._jump(jump, dt)
-        self.speed = min(MAX_SPEED, self.speed + SPEED_RAMP * dt)
+        self.speed = min(MAX_SPEED, self.speed + (SPEED_RAMP + (self.stage - 1) * 0.04) * dt)
         self.distance += self.speed * dt
-        self.score = int(self.distance) + self.pickups_taken * PICKUP_BONUS
+        self._update_stage()
+        if self.combo > 0:
+            self.combo_timer -= dt
+            if self.combo_timer <= 0.0:
+                self.combo = 0
+                self.combo_timer = 0.0
+        self.score = int(self.distance) + self.bonus
         self.best = max(self.best, self.score)
         if self.invuln > 0.0:
             self.invuln = max(0.0, self.invuln - dt)
@@ -126,11 +154,17 @@ class NeonDashSim:
         travel = self.speed * dt
         for barrier in self.barriers:
             barrier.z += travel
-        for orb in self.orbs:
+        for orb in self.orbs_list:
             orb.z += travel
         self._resolve_collisions()
         self.barriers = [b for b in self.barriers if b.z < DESPAWN_Z]
-        self.orbs = [o for o in self.orbs if o.z < DESPAWN_Z]
+        self.orbs_list = [o for o in self.orbs_list if o.z < DESPAWN_Z]
+
+    def _update_stage(self) -> None:
+        stage = min(MAX_STAGE, 1 + int(self.distance // STAGE_DISTANCE))
+        if stage > self.stage:
+            self.stage = stage
+            self._emit("stage", f"STAGE {stage}")
 
     def _steer(self, right: float) -> None:
         """Change lane on an axis edge, then glide toward the target lane."""
@@ -164,46 +198,71 @@ class NeonDashSim:
                 self.vy = 0.0
                 self.grounded = True
 
-    def _spawn_row(self) -> None:
+    def _shuffled_lanes(self) -> list[int]:
         order = [0, 1, 2]
         for index in range(LANE_COUNT):
             other = self.rng.randint(index, LANE_COUNT - 1)
             order[index], order[other] = order[other], order[index]
-        blocked = 1 if self.rng.random() < 0.65 else 2
+        return order
+
+    def _spawn_row(self) -> None:
+        order = self._shuffled_lanes()
+        blocked = 1 if self.rng.random() < 0.60 else 2
+        high_chance = min(0.35, 0.08 * self.stage)
         for lane in order[:blocked]:
-            self.barriers.append(Barrier(lane=lane, z=SPAWN_Z))
+            kind = OBSTACLE_HIGH if self.stage >= 2 and self.rng.random() < high_chance else OBSTACLE_LOW
+            self.barriers.append(Barrier(lane=lane, z=SPAWN_Z, kind=kind))
         free = order[blocked:]
-        if free and self.rng.random() < 0.6:
-            self.orbs.append(Orb(lane=free[0], z=SPAWN_Z + ORB_OFFSET_Z))
+        orb_chance = min(0.85, 0.55 + 0.05 * self.stage)
+        if free and self.rng.random() < orb_chance:
+            self.orbs_list.append(Orb(lane=free[0], z=SPAWN_Z + ORB_OFFSET_Z))
 
     def _resolve_collisions(self) -> None:
+        for barrier in self.barriers:
+            if not barrier.passed and barrier.z >= 0.0:
+                barrier.passed = True
+                if barrier.lane != self.lane and self.state == "running":
+                    self.near_misses += 1
+                    self.bonus += NEAR_MISS_BONUS
+                    self._emit("near_miss", "NEAR MISS")
         if self.invuln <= 0.0:
             for barrier in self.barriers:
-                if (
-                    barrier.lane == self.lane
-                    and abs(barrier.z) < HIT_Z
-                    and self.y - RUNNER_HALF < BARRIER_TOP
-                ):
-                    self.lives -= 1
-                    self.hits += 1
-                    self.invuln = INVULN_TIME
-                    barrier.z = DESPAWN_Z
-                    self._emit("hit")
-                    break
-        for orb in self.orbs:
+                if barrier.lane != self.lane or abs(barrier.z) >= HIT_Z:
+                    continue
+                cleared = barrier.kind == OBSTACLE_LOW and self.y - RUNNER_HALF >= LOW_TOP
+                if cleared:
+                    continue
+                self.lives -= 1
+                self.hits += 1
+                self.combo = 0
+                self.combo_timer = 0.0
+                self.invuln = INVULN_TIME
+                barrier.z = DESPAWN_Z
+                self._emit("hit")
+                break
+        for orb in self.orbs_list:
             if orb.lane == self.lane and abs(orb.z) < HIT_Z:
-                self.pickups_taken += 1
-                self.score = int(self.distance) + self.pickups_taken * PICKUP_BONUS
+                self.orbs += 1
+                self.combo = min(MAX_COMBO, self.combo + 1)
+                self.combo_timer = COMBO_WINDOW
+                self.best_combo = max(self.best_combo, self.combo)
+                self.bonus += PICKUP_BONUS * self.combo
+                self.score = int(self.distance) + self.bonus
                 self.best = max(self.best, self.score)
                 orb.z = DESPAWN_Z
-                self._emit("pickup")
+                self._emit("pickup", f"COMBO x{self.combo}")
                 break
-        if self.lives <= 0:
+        if self.lives <= 0 and self.state == "running":
             self.state = "over"
+            self._emit("game_over")
 
-    def _emit(self, event: str) -> None:
+    def _emit(self, event: str, banner: str | None = None) -> None:
         self.last_event = event
         self.event_t = 0.0
+        self.event_id += 1
+        if banner is not None:
+            self.banner = banner
+            self.banner_t = 0.0
 
     def snapshot(self) -> dict[str, object]:
         """Public, JSON-safe progress record (hashed by the replay gate)."""
@@ -220,10 +279,16 @@ class NeonDashSim:
             "x": round(self.x, 3),
             "y": round(self.y, 3),
             "speed": round(self.speed, 3),
-            "pickups": self.pickups_taken,
+            "stage": self.stage,
+            "combo": self.combo,
+            "best_combo": self.best_combo,
+            "orbs": self.orbs,
+            "near_misses": self.near_misses,
+            "bonus": self.bonus,
             "invuln": round(self.invuln, 3),
-            "barriers": [[b.lane, round(b.z, 3)] for b in self.barriers],
-            "orbs": [[o.lane, round(o.z, 3)] for o in self.orbs],
+            "banner": self.banner,
+            "barriers": [[b.lane, round(b.z, 3), b.kind] for b in self.barriers],
+            "orbs_list": [[o.lane, round(o.z, 3)] for o in self.orbs_list],
         }
 
     def full_state(self) -> dict[str, object]:
@@ -236,6 +301,10 @@ class NeonDashSim:
             "vy": round(self.vy, 6),
             "grounded": self.grounded,
             "axis_prev": round(self._axis_prev, 6),
-            "barriers": [[b.lane, round(b.z, 6)] for b in self.barriers],
-            "orbs": [[o.lane, round(o.z, 6)] for o in self.orbs],
+            "combo_timer": round(self.combo_timer, 6),
+            "event_id": self.event_id,
+            "barriers": [
+                [b.lane, round(b.z, 6), b.kind, b.passed] for b in self.barriers
+            ],
+            "orbs_list": [[o.lane, round(o.z, 6)] for o in self.orbs_list],
         }

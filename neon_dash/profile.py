@@ -1,0 +1,59 @@
+"""Cross-session best score, written atomically after a run ends.
+
+The deterministic sim never touches the filesystem; this small store is the
+only I/O boundary. ``SAVE_PATH`` is a module global so tests can redirect it to
+a temporary directory without environment variables or hidden state in the
+replay hash.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from keystone.serialization import read_json, write_json_atomic
+
+SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "profile.json"
+SCHEMA = 1
+
+
+def _target(path: Path | str | None) -> Path:
+    return Path(path) if path is not None else SAVE_PATH
+
+
+def _blank() -> dict[str, int]:
+    return {"schema": SCHEMA, "best": 0, "runs": 0}
+
+
+def _non_negative_int(value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return 0
+    return value
+
+
+def load_profile(path: Path | str | None = None) -> dict[str, int]:
+    """Return a safe profile, falling back to zeros on missing or corrupt data."""
+    try:
+        payload = read_json(_target(path))
+    except (OSError, ValueError):
+        return _blank()
+    if not isinstance(payload, dict) or payload.get("schema") != SCHEMA:
+        return _blank()
+    return {
+        "schema": SCHEMA,
+        "best": _non_negative_int(payload.get("best")),
+        "runs": _non_negative_int(payload.get("runs")),
+    }
+
+
+def save_profile(profile: dict[str, int], path: Path | str | None = None) -> bool:
+    """Atomically persist the profile; return False if the write is impossible."""
+    payload = {
+        "schema": SCHEMA,
+        "best": _non_negative_int(profile.get("best")),
+        "runs": _non_negative_int(profile.get("runs")),
+    }
+    try:
+        write_json_atomic(_target(path), payload, backup=False)
+    except OSError:
+        return False
+    return True

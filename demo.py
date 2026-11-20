@@ -42,6 +42,7 @@ if __name__ == "__main__":
     print(f"SEED: {seed}")
     print(f"WORLD-DELTA: distance=0.00->{sim.distance:.2f}")
     print(f"WORLD-DELTA: score=0->{sim.score}")
-    print(f"WORLD-DELTA: pickups=0->{sim.pickups_taken}")
+    print(f"WORLD-DELTA: orbs=0->{sim.orbs}")
+    print(f"WORLD-DELTA: combo=0->{sim.best_combo}")
     print(f"WORLD-DELTA: lives=3->{sim.lives}")
     print("OK: scripted drive complete")

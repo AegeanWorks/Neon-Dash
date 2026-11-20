@@ -6,14 +6,14 @@
 ---
 
 ## 📊 Codebase Metrics
-- **Total Python Modules**: `9`
+- **Total Python Modules**: `11`
 - **Total Classes**: `6`
-- **Total Top-Level Functions**: `22`
-- **Total Class Methods**: `24`
-- **Total Source Lines**: `843`
+- **Total Top-Level Functions**: `39`
+- **Total Class Methods**: `28`
+- **Total Source Lines**: `1284`
 
 ## 🧭 Map Coverage
-- **Indexed**: python (`9` module(s))
+- **Indexed**: python (`11` module(s))
 - **Not indexed by this map**: none (no non-Python source files were found)
 
 ---
@@ -23,7 +23,7 @@
 ### [`demo.py`](demo.py)
 > *Headless scripted drive: prints WORLD-DELTA lines, no input, exits 0.*
 
-**Size**: `47` lines
+**Size**: `48` lines
 
 **Functions:**
 - `def _parse_seed(argv)` - *Return the seed when --scripted is present, else None.*
@@ -47,19 +47,21 @@
 ### [`neon_dash/game.py`](neon_dash/game.py)
 > *Neon Dash as a Keystone GameModule plug-in.*
 
-**Size**: `206` lines
+**Size**: `313` lines
 
 **Classes:**
 - `class NeonDash` - *GameModule adapter: translate input, drive the sim, mirror it to a scene.*
-  - Method `.__init__(seed)`
-  - Method `.build_scene()` - *Build a fresh scene and node pools; the engine calls this once.*
-  - Method `.update(dt, actions)` - *Sample input into sim flags, advance the sim, then mirror to scene.*
+  - Method `.__init__(seed, persist)`
+  - Method `.build_scene()` - *Build a fresh scene, node pools and feedback systems (called once).*
+  - Method `.update(dt, actions)` - *Sample input, advance the sim, react to events, then mirror to scene.*
   - Method `.snapshot()`
   - Method `.full_state()`
   - Method `.actions()`
-  - Method `.status()`
-  - Method `.bind_input(mapping)` - *Bind the two game buttons on top of the engine's default map.*
+  - Method `.status()` - *Short engine status line; the rich scoreboard is the game HUD.*
+  - Method `.bind_input(mapping)`
   - Method `.draw_ui(canvas, state)`
+  - Method `._react_events()`
+  - Method `._persist_run()`
   - Method `._sync_scene()`
 
 **Functions:**
@@ -67,24 +69,40 @@
 
 ---
 
+### [`neon_dash/profile.py`](neon_dash/profile.py)
+> *Cross-session best score, written atomically after a run ends.*
+
+**Size**: `59` lines
+
+**Functions:**
+- `def _target(path)`
+- `def _blank()`
+- `def _non_negative_int(value)`
+- `def load_profile(path)` - *Return a safe profile, falling back to zeros on missing or corrupt data.*
+- `def save_profile(profile, path)` - *Atomically persist the profile; return False if the write is impossible.*
+
+---
+
 ### [`neon_dash/sim.py`](neon_dash/sim.py)
 > *Neon Dash deterministic simulation core.*
 
-**Size**: `241` lines
+**Size**: `310` lines
 
 **Classes:**
-- `class Barrier` - *One low block occupying a single lane.*
+- `class Barrier` - *One block occupying a single lane: jump the low kind, dodge the tall kind.*
 - `class Orb` - *One collectible hovering in a single lane.*
 - `class NeonDashSim` - *Advance runner, obstacles and pickups by fixed steps (no I/O).*
   - Method `.__init__(seed)`
   - Method `.reset()` - *Start a fresh run; the RNG stream continues for the next sequence.*
   - Method `.step(dt, right, jump, restart)` - *Advance one fixed tick from sampled input flags.*
+  - Method `._update_stage()`
   - Method `._steer(right)` - *Change lane on an axis edge, then glide toward the target lane.*
   - Method `._glide(dt)` - *Glide the runner toward the current lane centre.*
   - Method `._jump(jump, dt)`
+  - Method `._shuffled_lanes()`
   - Method `._spawn_row()`
   - Method `._resolve_collisions()`
-  - Method `._emit(event)`
+  - Method `._emit(event, banner)`
   - Method `.snapshot()` - *Public, JSON-safe progress record (hashed by the replay gate).*
   - Method `.full_state()` - *Hidden replay state: RNG, timers and velocity (not the HUD record).*
 
@@ -93,11 +111,11 @@
 ### [`neon_dash/ui.py`](neon_dash/ui.py)
 > *Neon Dash HUD. Presentation only: reads sim state, never mutates it.*
 
-**Size**: `47` lines
+**Size**: `68` lines
 
 **Functions:**
 - `def _centered(canvas, cx, y, text, color, scale)`
-- `def draw_neon_dash(canvas, state, sim)` - *Draw score, distance, speed, lives and the game-over prompt.*
+- `def draw_neon_dash(canvas, state, sim, game)` - *Draw score, progression, combo, lives, banners and the game-over panel.*
 
 ---
 
@@ -114,17 +132,31 @@
 
 ---
 
-### [`tests/conftest.py`](tests/conftest.py)
-> *Make the sibling Keystone checkout importable for the project's own tests.*
+### [`scripts/capture.py`](scripts/capture.py)
+> *Capture a scripted gameplay frame headlessly (no GUI interaction needed).*
 
-**Size**: `11` lines
+**Size**: `72` lines
+
+**Functions:**
+- `def choose_actions(sim)` - *Dodge occupied lanes, prefer orbs, and jump low barriers in this lane.*
+- `def main(argv)`
+
+---
+
+### [`tests/conftest.py`](tests/conftest.py)
+> *Make the sibling Keystone checkout importable and isolate profile writes.*
+
+**Size**: `21` lines
+
+**Functions:**
+- `def _isolated_profile(tmp_path, monkeypatch)` - *Every test's high-score writes land in a temporary directory.*
 
 ---
 
 ### [`tests/test_neon_dash.py`](tests/test_neon_dash.py)
-> *Neon Dash regression shield: contract, rules, determinism, scene and HUD.*
+> *Neon Dash regression shield: contract, rules, feedback, persistence and HUD.*
 
-**Size**: `186` lines
+**Size**: `288` lines
 
 **Classes:**
 - `class _Canvas` - *Minimal canvas double that records draw calls.*
@@ -140,11 +172,20 @@
 - `def test_lane_change_uses_axis_edges()`
 - `def test_jump_and_land()`
 - `def test_barrier_costs_a_life()`
-- `def test_jump_clears_a_barrier()`
-- `def test_pickup_adds_score()`
+- `def test_jump_clears_a_low_barrier()`
+- `def test_high_barrier_must_be_dodged()`
+- `def test_combo_scales_pickup_score()`
+- `def test_near_miss_rewards_a_dodged_lane()`
+- `def test_hit_resets_combo()`
+- `def test_stage_advances_with_distance()`
 - `def test_game_over_then_restart()`
+- `def test_feedback_systems_are_exposed()`
+- `def test_pickup_event_spawns_particles_and_sound()`
+- `def test_profile_roundtrip_and_corrupt_fallback(tmp_path)`
+- `def test_game_over_persists_best(tmp_path, monkeypatch)`
 - `def test_build_scene_and_pools()`
 - `def test_update_mirrors_state_to_scene()`
+- `def test_high_barrier_uses_tall_node()`
 - `def test_headless_simulation()`
 - `def test_deterministic_scripted_run()`
 - `def test_hud_draws_score_and_game_over()`

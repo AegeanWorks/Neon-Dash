@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "neon-dash",
-  "test_command": null,
+  "test_command": "python -m pytest -q",
   "topics": [
     "aikit",
     "aikit-integrated",
@@ -15,13 +15,26 @@
     "deterministic-sim"
   ],
   "gates": {},
-  "ui_required": false,
+  "ui_required": true,
   "map_coverage": "skip",
   "review_required": false,
-  "mechanics_required": false,
+  "mechanics_required": true,
+  "mechanics": {
+    "core": [
+      "neon_dash/sim.py"
+    ],
+    "test": "python -m pytest -q"
+  },
   "test_budget_ms": null,
   "python_min": null,
   "scratch_paths": [],
   "gate_outputs": [],
-  "created": "2026-11-20"
+  "created": "2026-11-20",
+  "has_ui": true,
+  "ui_kind": "game",
+  "ui_evidence": [
+    "play.py"
+  ],
+  "ui_checked_at": "2026-11-20",
+  "ui_source": "manual"
 }

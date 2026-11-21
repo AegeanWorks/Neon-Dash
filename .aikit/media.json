@@ -15,17 +15,31 @@
   "assets": {
     "logo": {
       "path": "assets/logo.svg",
-      "status": "pending_review",
+      "status": "approved",
       "commit": "",
       "generated_at": "2026-11-20T13:08:49",
-      "review": null
+      "review": {
+        "status": "approved",
+        "reviewer": "agent:opencode",
+        "method": "structural",
+        "notes": "Valid 512x512 SVG with title/desc, orbit motif matching media.json, correct AGL palette and ND/AegeanWorks wordmark; renders the project identity cleanly.",
+        "score": 90,
+        "reviewed_at": "2026-11-21T22:14:02"
+      }
     },
     "social_preview": {
       "path": "assets/social-preview.svg",
-      "status": "pending_review",
+      "status": "approved",
       "commit": "",
       "generated_at": "2026-11-20T13:08:49",
-      "review": null
+      "review": {
+        "status": "approved",
+        "reviewer": "agent:opencode",
+        "method": "structural",
+        "notes": "Valid 1280x640 SVG with title/desc, matching orbit motif and palette, accurate project tagline and topic chips; suitable as the public preview card.",
+        "score": 90,
+        "reviewed_at": "2026-11-21T22:14:03"
+      }
     }
   },
   "screenshots": []

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from keystone.ui.font import text_width
 
+from . import sim as rules
 from .sim import BASE_LIVES, COMBO_WINDOW, ZONE_COUNT
 
 
@@ -28,6 +29,9 @@ def draw_neon_dash(canvas: object, state: object, sim: object, game: object | No
     dim = (0.22, 0.24, 0.30, 1.0)
     hint = (0.62, 0.66, 0.74, 1.0)
     panel = (0.03, 0.04, 0.07, 0.82)
+    mode = str(getattr(game, "difficulty", "normal")).upper() if game is not None else "NORMAL"
+    goal_mode = "ENDLESS" if sim.goal_distance is None else "ESCAPE"
+    run_context = f"{mode} {goal_mode}"
 
     _centered(canvas, center, 16, f"SCORE {sim.score}", accent, 3)
     _centered(canvas, center, 42, f"BEST {sim.best}  {int(sim.distance)}m  SPEED {sim.speed:.1f}", white, 2)
@@ -55,8 +59,8 @@ def draw_neon_dash(canvas: object, state: object, sim: object, game: object | No
         label = f"ENDLESS  ZONE {sim.zone}"
     _centered(canvas, center, 103, label, white, 1)
 
-    if sim.banner and sim.banner_t < 2.0 and sim.state == "running":
-        alpha = max(0.0, min(1.0, (2.0 - sim.banner_t) / 0.6))
+    if sim.banner and sim.banner_t < rules.BANNER_TIME and sim.state == "running":
+        alpha = max(0.0, min(1.0, (rules.BANNER_TIME - sim.banner_t) / 0.6))
         _centered(canvas, center, 130, sim.banner, (1.0, 0.82, 0.25, alpha), 3)
     if sim.state == "running" and sim.invuln > 0.0:
         _centered(canvas, center, 158, "INVULNERABLE", danger, 2)
@@ -68,11 +72,13 @@ def draw_neon_dash(canvas: object, state: object, sim: object, game: object | No
         effects.append(f"SLOW {sim.slow_timer:.1f}s")
     if sim.magnet_timer > 0.0:
         effects.append(f"MAGNET {sim.magnet_timer:.1f}s")
-    if any(hunter.z > -14.0 for hunter in sim.hunters):
+    if any(-14.0 < hunter.z < 0.0 for hunter in sim.hunters):
         effects.append("HUNTER")
     warden = getattr(sim, "warden", None)
-    if warden is not None:
-        effects.append(f"WARDEN {warden.charge}/3")
+    if warden is not None and not warden.passed and warden.z < 0.0:
+        effects.append(f"WARDEN {warden.charge}/{rules.WARDEN_CHARGES}")
+    if not getattr(game, "music_enabled", True):
+        effects.append("MUSIC OFF")
     if effects:
         _centered(canvas, center, height - 100, "  ".join(effects), (0.35, 0.95, 0.90, 1.0), 2)
 
@@ -92,8 +98,9 @@ def draw_neon_dash(canvas: object, state: object, sim: object, game: object | No
         _centered(canvas, center, mid - 46, "A / D  lane     SPACE  jump low barriers", hint, 2)
         _centered(canvas, center, mid - 24, "R  restart     P  pause / menu", hint, 2)
         profile_data = getattr(game, "profile", {}) if game is not None else {}
+        goal_label = "ENDLESS" if sim.goal_distance is None else "ESCAPE"
         records = (
-            f"MODE {getattr(game, 'difficulty', 'normal').upper()}   "
+            f"MODE {getattr(game, 'difficulty', 'normal').upper()}   GOAL {goal_label}   "
             f"BEST {profile_data.get('best', 0)}   ZONE {profile_data.get('best_zone', 0)}   "
             f"RUNS {profile_data.get('runs', 0)}   WINS {profile_data.get('wins', 0)}"
         )
@@ -114,25 +121,25 @@ def draw_neon_dash(canvas: object, state: object, sim: object, game: object | No
         _centered(
             canvas, center, height // 2 + 6,
             f"ZONE {sim.zone}/{ZONE_COUNT}  {int(sim.distance)}m  ORBS {sim.orbs}  "
-            f"COMBO x{sim.best_combo}  NEAR {sim.near_misses}",
+            f"COMBO x{sim.best_combo}  NEAR {sim.near_misses}  {run_context}  SEED {sim.seed}",
             white, 2,
         )
         if game is not None and game.new_best:
-            _centered(canvas, center, height // 2 + 38, "NEW BEST!", gold, 2)
+            _centered(canvas, center, height // 2 + 38, f"NEW BEST! {sim.best}", gold, 2)
         _centered(canvas, center, height // 2 + 68, "PRESS R FOR ANOTHER RUN", hint, 2)
 
     if sim.state == "over":
         canvas.rect(center - 200, height // 2 - 96, 400, 192, panel)
         _centered(canvas, center, height // 2 - 74, "GAME OVER", danger, 3)
         if game is not None and game.new_best:
-            _centered(canvas, center, height // 2 - 40, "NEW BEST!", gold, 3)
+            _centered(canvas, center, height // 2 - 40, f"NEW BEST! {sim.best}", gold, 3)
         else:
             _centered(canvas, center, height // 2 - 40, f"BEST {sim.best}", white, 2)
         _centered(canvas, center, height // 2 - 8, f"SCORE {sim.score}", accent, 3)
         _centered(
             canvas, center, height // 2 + 26,
             f"ZONE {sim.zone}/{ZONE_COUNT}  {int(sim.distance)}m  ORBS {sim.orbs}  "
-            f"COMBO x{sim.best_combo}  NEAR {sim.near_misses}",
+            f"COMBO x{sim.best_combo}  NEAR {sim.near_misses}  {run_context}  SEED {sim.seed}",
             white, 2,
         )
         _centered(canvas, center, height // 2 + 62, "PRESS R TO RESTART", accent, 2)

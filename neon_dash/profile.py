@@ -12,6 +12,8 @@ from pathlib import Path
 
 from keystone.serialization import read_json, write_json_atomic
 
+from .sim import DIFFICULTIES
+
 SAVE_PATH = Path(__file__).resolve().parent.parent / "saves" / "profile.json"
 SCHEMA = 1
 HISTORY_LIMIT = 8
@@ -24,6 +26,9 @@ def _target(path: Path | str | None) -> Path:
 def _blank() -> dict[str, object]:
     return {
         "schema": SCHEMA,
+        "difficulty": "normal",
+        "endless": False,
+        "music": True,
         "best": 0,
         "runs": 0,
         "wins": 0,
@@ -36,6 +41,18 @@ def _non_negative_int(value: object) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
         return 0
     return value
+
+
+def _difficulty(value: object) -> str:
+    return value if isinstance(value, str) and value in DIFFICULTIES else "normal"
+
+
+def _endless(value: object) -> bool:
+    return value if isinstance(value, bool) else False
+
+
+def _music(value: object) -> bool:
+    return value if isinstance(value, bool) else True
 
 
 def _clean_history(value: object) -> list[dict[str, object]]:
@@ -68,6 +85,9 @@ def load_profile(path: Path | str | None = None) -> dict[str, object]:
         return _blank()
     return {
         "schema": SCHEMA,
+        "difficulty": _difficulty(payload.get("difficulty")),
+        "endless": _endless(payload.get("endless")),
+        "music": _music(payload.get("music")),
         "best": _non_negative_int(payload.get("best")),
         "runs": _non_negative_int(payload.get("runs")),
         "wins": _non_negative_int(payload.get("wins")),
@@ -80,6 +100,9 @@ def save_profile(profile: dict[str, object], path: Path | str | None = None) -> 
     """Atomically persist the profile; return False if the write is impossible."""
     payload = {
         "schema": SCHEMA,
+        "difficulty": _difficulty(profile.get("difficulty")),
+        "endless": _endless(profile.get("endless")),
+        "music": _music(profile.get("music")),
         "best": _non_negative_int(profile.get("best")),
         "runs": _non_negative_int(profile.get("runs")),
         "wins": _non_negative_int(profile.get("wins")),

@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "surfaces": {
+    "game-hud": {
+      "paths": [
+        "neon_dash/ui.py"
+      ]
+    }
+  },
+  "protected": [
+    "tests/**"
+  ],
+  "commands": {
+    "fast": "python -m pytest -q",
+    "snapshot": "",
+    "interaction": "",
+    "interaction_timeout": 120
+  },
+  "style": {
+    "theme_paths": []
+  },
+  "limits": {
+    "max_files": 12,
+    "max_lines": 300,
+    "max_added_lines": 200,
+    "max_deleted_lines": 100
+  },
+  "backend_paths": [
+    "neon_dash/sim.py"
+  ]
+}

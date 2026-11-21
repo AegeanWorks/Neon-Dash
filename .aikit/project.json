@@ -14,7 +14,13 @@
     "arcade",
     "deterministic-sim"
   ],
-  "gates": {},
+  "gates": {
+    "describe": "python play.py --describe",
+    "determinism": "python play.py --verify-determinism --frames 600",
+    "headless": "python play.py --headless --frames 1 --size 960x540 --ui --out .aikit/headless-shot.png --report .aikit/headless-shot.json",
+    "demo": "python demo.py --scripted --seed 42",
+    "compile": "python -m compileall -q neon_dash scripts demo.py inventory.py play.py tests"
+  },
   "ui_required": false,
   "map_coverage": "skip",
   "review_required": false,

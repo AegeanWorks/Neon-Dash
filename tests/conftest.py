@@ -7,8 +7,9 @@ import pytest
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 KEYSTONE_DIR = PROJECT_DIR.parent / "keystone"
+SCRIPTS_DIR = PROJECT_DIR / "scripts"
 
-for candidate in (PROJECT_DIR, KEYSTONE_DIR):
+for candidate in (PROJECT_DIR, KEYSTONE_DIR, SCRIPTS_DIR):
     if str(candidate) not in sys.path:
         sys.path.insert(0, str(candidate))
 

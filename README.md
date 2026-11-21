@@ -38,10 +38,10 @@ Keystone owns the window, OpenGL context, renderer, fixed clock, input sampling 
 | Change lane | `A` / `D` (or the `right` axis) |
 | Start the run / jump a **low** barrier | `Space` |
 | Dodge a **tall** wall | change lane — it cannot be jumped |
-| Pause / open the menu | `P` (adds **RESTART RUN**, **TOGGLE MUSIC**, **TOGGLE GOAL**, **CYCLE DIFFICULTY**) |
+| Pause / open the menu | `P` (adds **RESTART RUN**, **TOGGLE MUSIC** — muted runs show **MUSIC OFF** on the HUD and remember the choice, **TOGGLE GOAL**, **CYCLE DIFFICULTY**) |
 | Restart a run | `R` |
 
-Difficulty cycles casual (5 lives, slower) → normal (3 lives) → hard (2 lives, faster). Changing it starts a fresh run.
+Difficulty cycles casual (5 lives, slower) → normal (3 lives) → hard (2 lives, faster). Changing it starts a fresh run and saves the choice for the next launch.
 
 Three lanes, three lives. Obstacles scroll toward the runner in two varieties: magenta low barriers you jump and orange tall walls you must dodge. Every row leaves at least one lane open. From 400 m onward, red **hunter drones** approach more slowly but shift one lane toward you every second — juke them at the last moment. The run begins on a start screen and auto-starts headless drives after 2.5 s.
 
@@ -52,9 +52,9 @@ Three lanes, three lives. Obstacles scroll toward the runner in two varieties: m
 - Slipping past a barrier in another lane scores a **near miss** (+10) with an on-screen cue.
 - Every 300 m advances a **stage** (up to 6), announced by a banner and raising speed and wall frequency.
 - Pickups: cyan **shield** absorbs one hit (stacks to 2), blue **slow** cuts world speed to 60% for 6 s, purple **magnet** pulls orbs from any lane for 8 s. Each grants +50.
-- The escape is a three-zone campaign: checkpoints at **400 m** and **800 m** each grant +100 and a shield; **1200 m** is the final escape. The top-centre bar tracks progress to the next zone. **TOGGLE GOAL** in the pause menu switches to endless mode. Escapes increment a persisted win count and the furthest zone reached is saved.
-- At **1000 m** the **Warden** boss appears: a fast lane-shifting drone. Each orb you collect charges it; three charges destroy it for **+500**. Dodge it in another lane for a double near miss, or let a shield absorb its hit.
-- The best score is written atomically to `saves/profile.json` when a run ends, so it survives restarts. The profile also keeps runs, wins, furthest zone and the last 8 run summaries; the title screen shows the current mode, records and three most recent runs. The game-over panel shows distance, orbs, best combo and near misses.
+- The escape is a three-zone campaign: checkpoints at **400 m** and **800 m** each grant +100 and a shield; **1200 m** is the final escape. The top-centre bar tracks progress to the next zone. **TOGGLE GOAL** in the pause menu switches to endless mode and remembers the choice for the next launch. Escapes increment a persisted win count and the furthest zone reached is saved. Crossing the finish ends the run immediately — obstacles in that tick cannot cost a life.
+- At **1000 m** the **Warden** boss appears: a fast lane-shifting drone. Each orb you collect while it is still ahead of you charges it; three charges destroy it for **+500**. Once it passes you it leaves the run and can no longer be charged or defeated. Dodge it in another lane for a double near miss, or let a shield absorb its hit.
+- Every completed run is written atomically to `saves/profile.json`, so the record survives restarts even when the score does not beat your best. The profile keeps the best score, chosen difficulty, goal mode and mute setting, runs, wins, furthest zone and the last 8 run summaries; the title screen shows the current mode, records and three most recent runs. The game-over and victory panels show distance, orbs, best combo, near misses and the difficulty/goal mode of the run.
 
 ## Run and verify
 
@@ -82,20 +82,20 @@ python scripts/capture.py --frames 1 --seed 3 --victory --out evidence/neon-dash
 python scripts/music.py --out evidence/neon-dash-loop.wav --seed 7
 ```
 
-Every completed run writes a Keystone-compatible action log under `evidence/replays/`. Replay one without a window:
+Every completed run writes a Keystone-compatible action log under `evidence/replays/`. Very long runs keep their first 7,200 frames (a replayable prefix from a fresh run) and stamp the log `truncated: true`. A restart re-seeds the run, so every exported log replays its obstacle layout exactly; the first frame carries `run_seed:*`, `run_difficulty:*` and `run_goal:*` markers that the game restores when the log is loaded, and replay starts on the first playing frame rather than the title screen. Replay one without a window:
 
 ```powershell
-python projects/neon-dash/play.py --actions projects/neon-dash/evidence/replays/run-0-1200.json --simulate
+python projects/neon-dash/play.py --actions projects/neon-dash/evidence/replays/run-0-16215.json --simulate
 ```
 
 ## How it uses Keystone
 
 | Keystone feature | Neon Dash consumer |
 |---|---|
-| GameModule contract | `build_scene` / `update` / `snapshot` / `actions` / `status` in `neon_dash/game.py` |
+| GameModule contract | `build_scene` / `update` / `snapshot` / `full_state` / `actions` / `status` / `draw_ui` / `bind_input` / `ui_actions` in `neon_dash/game.py` |
 | Optional input hook | `bind_input` binds `jump` and `restart` on top of the engine map |
-| Optional HUD hook | `draw_ui` renders score, combo, effects, stage banners, lives and the game-over panel |
-| Optional pause-menu hook | `ui_actions` adds RESTART RUN and TOGGLE MUSIC to the built-in menu |
+| Optional HUD hook | `draw_ui` renders score, combo, effects, zone/goal progress, difficulty and goal labels, lives, banners and the victory/game-over panels |
+| Optional pause-menu hook | `ui_actions` adds RESTART RUN, TOGGLE MUSIC, TOGGLE GOAL and CYCLE DIFFICULTY to the built-in menu |
 | Deterministic splitmix RNG | `neon_dash/sim.py` draws every spawn and power-up from a seeded `RandomStream` |
 | Particle system | trail, pickup sparkles and hit bursts; the engine renders `game.particles` |
 | Camera shake | hit trauma decays deterministically and offsets the fixed camera |
@@ -103,7 +103,7 @@ python projects/neon-dash/play.py --actions projects/neon-dash/evidence/replays/
 | Atomic JSON writer | `neon_dash/profile.py` persists records; `neon_dash/replay.py` exports action logs for `--actions` |
 | Replay input capture | the sim logs every fixed-step action, so finished runs are reproducible without a window |
 | Fixed-step headless sim | `python -m pytest -q` and `--simulate` drive the sim without a window |
-| Replay hashing | `full_state()` exposes RNG and velocities; `snapshot()` is the public score record |
+| Replay hashing | `full_state()` exposes Keystone's four hidden-state sections (RNG, spawn queue, velocity, cooldowns) for `full_state_hash()`; `snapshot()` is the public score record |
 | Scene graph / primitives / materials | floor, lane lines, runner, barrier pools and orb pool |
 
 ## 📦 What's Inside
@@ -155,8 +155,14 @@ neon-dash/
 │   └── music.py              <- deterministic soundtrack generation and WAV export
 ├── tests/                    <- regression shield
 │   ├── conftest.py           <- Keystone import path and isolated profile writes
-│   └── test_neon_dash.py     <- rules, feedback, persistence, determinism, HUD
-└── .aikit/                   <- this project's memory: record, ledger, decisions
+│   ├── test_gate_contract.py <- project gate commands are plain and runnable
+│   ├── test_neon_dash.py     <- rules, feedback, persistence, determinism, HUD
+│   ├── test_profile_roundtrip.py <- malformed profiles load, sanitize and save
+│   ├── test_replay_proofs.py <- cross-product replay fidelity proofs
+│   ├── test_state_invariants.py <- long-run state bounds and hidden-state checks
+│   └── test_timing_proofs.py  <- variable-dt determinism proofs
+└── .aikit/                   <- project memory: project.json, ui.json, decisions.md,
+                                 task_ledger.json, codebase_map.md
 ```
 
 ### 🛠️ AIKit Commands (run from the AIKit folder)

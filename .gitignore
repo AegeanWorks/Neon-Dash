@@ -4,6 +4,9 @@
 .aikit/*.tmp_*
 .aikit/*.corrupt_*
 .aikit/*.log
+.aikit/cache/
+.aikit/headless-shot.png
+.aikit/headless-shot.json
 .aikit/reforge.reviews/
 __pycache__/
 *.py[cod]

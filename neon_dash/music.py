@@ -38,7 +38,15 @@ def build_track(seed: int = 7) -> AudioClip:
         if index % 2 == 0:
             hat = noise(0.05, seed=seed + index, name="neon-hat")
             mixer.play(_at(hat, start), bus="music", gain=0.07)
-    return mixer.render()
+    track = mixer.render()
+    loop_samples = round(STEPS * STEP_SECONDS * SAMPLE_RATE)
+    if len(track.samples) < loop_samples:
+        track = AudioClip(
+            samples=track.samples + (0.0,) * (loop_samples - len(track.samples)),
+            sample_rate=SAMPLE_RATE,
+            name=track.name,
+        )
+    return track
 
 
 def main(argv: list[str] | None = None) -> int:

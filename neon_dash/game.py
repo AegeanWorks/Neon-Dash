@@ -21,7 +21,6 @@ from keystone.primitives import cube, plane, sphere
 from keystone.scene import DirectionalLight, Node, PointLight, Scene, Transform
 
 from . import profile, replay
-from .music import build_track
 from .sim import (
     DIFFICULTIES,
     DIFFICULTY_TUNING,
@@ -55,18 +54,18 @@ class NeonDash:
         seed: int = 0,
         persist: bool = True,
         intro: bool = False,
-        goal_distance: float | None = GOAL_DISTANCE,
-        difficulty: str = "normal",
+        goal_distance: float | None = None,  # None = use the saved goal mode
+        difficulty: str | None = None,
     ) -> None:
         self._persist = persist
-        self.difficulty = difficulty if difficulty in DIFFICULTIES else "normal"
-        self.music_enabled = True
-        self._music_track = None
         self.profile = (
             profile.load_profile()
             if persist
             else {
                 "schema": profile.SCHEMA,
+                "difficulty": "normal",
+                "endless": False,
+                "music": True,
                 "best": 0,
                 "runs": 0,
                 "wins": 0,
@@ -74,10 +73,18 @@ class NeonDash:
                 "history": [],
             }
         )
+        chosen = difficulty if difficulty in DIFFICULTIES else self.profile["difficulty"]
+        self.difficulty = chosen if chosen in DIFFICULTIES else "normal"
+        self.music_enabled = self.profile["music"]
         self.new_best = False
         self._saved_run = False
+        chosen_goal = (
+            goal_distance
+            if goal_distance is not None
+            else (None if self.profile["endless"] else GOAL_DISTANCE)
+        )
         self.sim = NeonDashSim(
-            seed, intro=intro, goal_distance=goal_distance, difficulty=self.difficulty
+            seed, intro=intro, goal_distance=chosen_goal, difficulty=self.difficulty
         )
         self.sim.best = self.profile["best"]
 
@@ -93,7 +100,6 @@ class NeonDash:
             "hit": noise(0.22, seed=3, name="dash-hit"),
             "stage": sine(220.0, 0.35, name="dash-stage"),
         }
-        self._seen_event_id = self.sim.event_id
         self._base_yaw = 0.0
         self._base_pitch = 0.0
 
@@ -261,8 +267,49 @@ class NeonDash:
         self._sync_scene()
         return scene
 
+    def _apply_replay_context(self, actions: object) -> None:
+        """Restore seed, difficulty and goal carried by a replay's first frame."""
+        markers: dict[str, str] = {}
+        for name in getattr(actions, "held", ()):
+            if not isinstance(name, str) or ":" not in name:
+                continue
+            key, value = name.split(":", 1)
+            if key in ("run_seed", "run_difficulty", "run_goal"):
+                markers[key] = value
+        if not markers:
+            return
+        # An action log starts mid-session: a restart in it must not send us
+        # back to the title screen, even when the factory was built with intro.
+        self.sim.intro = False
+        seed: int | None = None
+        raw_seed = markers.get("run_seed")
+        if raw_seed is not None:
+            try:
+                seed = int(raw_seed)
+            except ValueError as exc:
+                raise ValueError(f"invalid run_seed marker: {raw_seed!r}") from exc
+        difficulty = markers.get("run_difficulty")
+        reset_needed = False
+        if seed is not None and seed != self.sim.seed:
+            self.sim.seed = seed
+            reset_needed = True
+        if difficulty in DIFFICULTIES and difficulty != self.difficulty:
+            self.difficulty = difficulty
+            self.sim.difficulty = difficulty
+            self.sim.tuning = DIFFICULTY_TUNING[difficulty]
+            reset_needed = True
+        if reset_needed:
+            self.sim.reset()
+            self.sim.best = self.profile["best"]
+        goal = markers.get("run_goal")
+        if goal is not None:
+            self.sim.goal_distance = None if goal == "endless" else float(goal)
+        # An action log starts at the first playing frame, not the title screen.
+        self.sim.state = "running"
+
     def update(self, dt: float, actions: object) -> None:
         """Sample input, advance the sim, react to events, then mirror to scene."""
+        self._apply_replay_context(actions)
         right = float(getattr(actions, "right", 0.0))
         pressed = getattr(actions, "pressed", frozenset())
         self.sim.step(
@@ -295,11 +342,14 @@ class NeonDash:
     def status(self) -> str:
         """Short engine status line; the rich scoreboard is the game HUD."""
         sim = self.sim
+        mode = f"{self.difficulty.upper()} {'ENDLESS' if sim.goal_distance is None else 'ESCAPE'}"
         if sim.state == "won":
-            return f"neon dash - escaped {sim.score} pts"
-        if sim.state == "over":
-            return f"neon dash - over {sim.score} pts"
-        return f"neon dash - Z{sim.zone} {sim.score} pts"
+            result = f"escaped {sim.score} pts"
+        elif sim.state == "over":
+            result = f"over {sim.score} pts"
+        else:
+            result = f"Z{sim.zone} {sim.score} pts"
+        return f"neon dash - {result} [{mode}]"
 
     # -- Optional Keystone hooks --------------------------------------------
     def bind_input(self, mapping: object) -> None:
@@ -317,7 +367,7 @@ class NeonDash:
 
     def _menu_restart(self) -> None:
         self.sim.reset()
-        self._seen_event_id = self.sim.event_id
+        self.sim.best = self.profile["best"]
         self.particles.particles.clear()
         self.mixer.clear()
         self.shake.reset()
@@ -326,12 +376,18 @@ class NeonDash:
 
     def _menu_music(self) -> None:
         self.music_enabled = not self.music_enabled
+        self.profile["music"] = self.music_enabled
+        if self._persist:
+            profile.save_profile(self.profile)
 
     def _menu_goal(self) -> None:
         """Switch between the 1200 m escape goal and unlimited endless runs."""
         self.sim.goal_distance = (
             None if self.sim.goal_distance is not None else GOAL_DISTANCE
         )
+        self.profile["endless"] = self.sim.goal_distance is None
+        if self._persist:
+            profile.save_profile(self.profile)
 
     def _menu_difficulty(self) -> None:
         """Cycle casual -> normal -> hard, then start a fresh run."""
@@ -340,22 +396,21 @@ class NeonDash:
         self.sim.difficulty = self.difficulty
         self.sim.tuning = DIFFICULTY_TUNING[self.difficulty]
         self._menu_restart()
-
-    def music_track(self) -> object:
-        """Lazily build the deterministic soundtrack (cached per game)."""
-        if self._music_track is None:
-            self._music_track = build_track()
-        return self._music_track
+        self.profile["difficulty"] = self.difficulty
+        if self._persist:
+            profile.save_profile(self.profile)
 
     def draw_ui(self, canvas: object, state: object) -> None:
         draw_neon_dash(canvas, state, self.sim, self)
 
     # -- Feedback ------------------------------------------------------------
     def _react_events(self) -> None:
-        if self.sim.event_id == self._seen_event_id:
-            return
-        event = self.sim.last_event
-        self._seen_event_id = self.sim.event_id
+        for event in dict.fromkeys(self.sim.events):
+            self._react_one(event)
+        if self.mixer.voice_count() > 24:
+            self.mixer.clear()
+
+    def _react_one(self, event: str) -> None:
         if event == "pickup":
             self.particles.burst("pickup_fx", 16 + self.sim.combo * 2, Vec3(self.sim.x, 0.9, -0.4))
             self.mixer.play(self.clips["pickup"], gain=0.5, pitch=1.0 + self.sim.combo * 0.07)
@@ -376,6 +431,8 @@ class NeonDash:
             self.particles.burst("hit_fx", 22, Vec3(self.sim.x, 0.9, 0.0))
             self.shake.add(0.45)
             self.mixer.play(self.clips["hit"], gain=0.5)
+        elif event == "shield_full":
+            self.mixer.play(self.clips["pickup"], gain=0.25, pitch=0.8)
         elif event == "zone_clear":
             self.particles.burst("pickup_fx", 48, Vec3(self.sim.x, 1.2, -0.6))
             self.shake.add(0.3)
@@ -398,13 +455,12 @@ class NeonDash:
         elif event == "game_over":
             self._persist_run()
         elif event == "restart":
+            self.sim.best = self.profile["best"]
             self.particles.particles.clear()
             self.mixer.clear()
             self.shake.reset()
             self.new_best = False
             self._saved_run = False
-        if self.mixer.voice_count() > 24:
-            self.mixer.clear()
 
     def _persist_run(self) -> None:
         if not self._persist or self._saved_run:
@@ -423,13 +479,17 @@ class NeonDash:
             },
         )
         replay.save_actions(
-            self.sim.input_log, seed=self.sim.seed, score=self.sim.score
+            self.sim.input_log,
+            seed=self.sim.seed,
+            score=self.sim.score,
+            difficulty=self.difficulty,
+            goal=self.sim.goal_distance,
         )
         if self.sim.score > self.profile["best"]:
             self.profile["best"] = self.sim.score
             self.sim.best = self.sim.score
             self.new_best = True
-            profile.save_profile(self.profile)
+        profile.save_profile(self.profile)
 
     def _persist_victory(self) -> None:
         if not self._persist:

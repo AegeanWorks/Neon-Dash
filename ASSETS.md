@@ -6,4 +6,11 @@ extracted, redistributed or included in a mod without a grant.
 
 | Path or pattern | Type | Rights holder | License | Notes |
 |---|---|---|---|---|
-| `assets/` | art, audio, level data | AegeanWorks | AGL-1.1 | Replace with the real inventory |
+| `assets/logo.svg`, `assets/social-preview.svg` | vector art | AegeanWorks | AGL-1.1 | Generated branding candidates |
+| `evidence/neon-dash-*.png` | screenshots | AegeanWorks | AGL-1.1 | Headless frame captures (start, gameplay, zone, hunter, Warden, victory, game over) |
+| `evidence/neon-dash-*.json` | frame reports | AegeanWorks | AGL-1.1 | Render metadata paired with each screenshot |
+| `evidence/neon-dash-loop.wav` | audio | AegeanWorks | AGL-1.1 | Deterministic 16-step soundtrack rendered by `scripts/music.py` |
+| `evidence/replays/*.json` | replay data | AegeanWorks | AGL-1.1 | Player action logs; generated per run |
+| `LICENSES/LicenseRef-AGL-1.1.txt` | license text | AegeanWorks | AGL-1.1 | Canonical license copy |
+
+Runtime state under `saves/` and AIKit memory under `.aikit/` are not game assets and are excluded.

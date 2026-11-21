@@ -36,15 +36,26 @@ DANGER_Z = (-9.0, 1.0)
 JUMP_Z = (-2.6, -0.4)
 
 
-def choose_actions(sim: object) -> ActionState:
-    """Dodge occupied lanes, prefer orbs, and jump low barriers in this lane."""
+def choose_actions(sim: object, held_right: float = 0.0) -> ActionState:
+    """Dodge occupied lanes, prefer orbs, and jump low barriers in this lane.
+
+    ``held_right`` is the previous tick's axis. Repeating a direction produces
+    no fresh edge for ``NeonDashSim._steer()``, so the bot releases it every
+    other tick when it needs to cross more than one lane.
+    """
     danger = {b.lane for b in sim.barriers if DANGER_Z[0] <= b.z <= DANGER_Z[1]}
+    danger.update(h.lane for h in sim.hunters if DANGER_Z[0] <= h.z <= DANGER_Z[1])
+    warden = getattr(sim, "warden", None)
+    if warden is not None and DANGER_Z[0] <= warden.z <= DANGER_Z[1]:
+        danger.add(warden.lane)
     safe = [lane for lane in range(len(LANES)) if lane not in danger]
     target = sim.lane
     if safe:
         orb_lanes = {o.lane for o in sim.orbs_list if DANGER_Z[0] <= o.z <= DANGER_Z[1]}
         target = min(safe, key=lambda lane: (lane not in orb_lanes, abs(lane - sim.lane)))
     right = 1.0 if target > sim.lane else (-1.0 if target < sim.lane else 0.0)
+    if right != 0.0 and right == held_right:
+        right = 0.0
     jump = any(
         b.lane == sim.lane and b.kind == OBSTACLE_LOW and JUMP_Z[0] <= b.z <= JUMP_Z[1]
         for b in sim.barriers
@@ -69,8 +80,11 @@ def main(argv: list[str] | None = None) -> int:
 
     game = NeonDash(seed=args.seed, persist=False, intro=args.intro)
     game.build_scene()
+    held_right = 0.0
     for _ in range(max(0, args.frames)):
-        game.update(STEP, choose_actions(game.sim))
+        action = choose_actions(game.sim, held_right)
+        game.update(STEP, action)
+        held_right = action.right
 
     if args.records:
         game.sim.best = 1840

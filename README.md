@@ -8,6 +8,8 @@
 
 Neon Dash is a deterministic 3D obstacle-dodger on the Keystone engine: start from a title screen with your run records, pick a difficulty, dodge tall walls and lane-tracking hunter drones, jump low barriers, chain orb combos and near misses, grab shield/slow/magnet power-ups, clear three checkpoints, and defeat the Warden boss before escaping at 1200 m — or switch to endless mode and keep a high score across sessions. Every run exports a replayable action log.
 
+> **Archived**: Retired: served as the Keystone and AIKit integration test bed; reforge audit and verification complete. (archived 2026-11-21). This project is read-only; its GitHub repository is archived.
+
 Keystone owns the window, OpenGL context, renderer, fixed clock, input sampling and screenshots (`projects/keystone`). This package owns the run state, rules, feedback and scene. It loads with `--game neon_dash.game:NeonDashGameIntro` (with start screen) or `NeonDashGame` (headless, no intro).
 
 ![Neon Dash start screen with difficulty and recent run records](evidence/neon-dash-start.png)

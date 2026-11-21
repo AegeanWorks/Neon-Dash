@@ -42,5 +42,11 @@
     "play.py"
   ],
   "ui_checked_at": "2026-11-20",
-  "ui_source": "manual"
+  "ui_source": "manual",
+  "archived": true,
+  "archived_at": "2026-11-21",
+  "archive_reason": "Retired: served as the Keystone and AIKit integration test bed; reforge audit and verification complete.",
+  "archive_repo": "AegeanWorks/Neon-Dash",
+  "archive_description": "[ARCHIVED] Neon Dash is a deterministic 3D obstacle-dodger on the Keystone engine: start from a title screen with your run records, pick a difficulty, dodge tall walls and lane-tracking hunter drones, jump low barriers, chain orb combos and near misses, grab shield/slow/magnet power-ups, clear three checkpoints, and defeat the Warden boss...",
+  "archive_origin": "projects/neon-dash"
 }

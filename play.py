@@ -23,6 +23,8 @@ from pathlib import Path
 
 GAME_DIR = Path(__file__).resolve().parent
 KEYSTONE_DIR = GAME_DIR.parent / "keystone"
+if (GAME_DIR / "vendor" / "keystone" / "__main__.py").is_file():
+    KEYSTONE_DIR = GAME_DIR / "vendor"
 GAME_SPEC = "neon_dash.game:NeonDashGameIntro"
 
 
